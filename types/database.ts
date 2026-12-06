@@ -1,0 +1,1511 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[];
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "17.1";
+  };
+  public: {
+    Tables: {
+      audit_logs: {
+        Row: {
+          action: string;
+          actor_id: string | null;
+          business_id: string | null;
+          created_at: string;
+          entity_id: string | null;
+          entity_type: string;
+          id: string;
+          metadata: NonNullable<Json>;
+          supplier_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          actor_id?: string | null;
+          business_id?: string | null;
+          created_at?: string;
+          entity_id?: string | null;
+          entity_type: string;
+          id?: string;
+          metadata?: NonNullable<Json>;
+          supplier_id?: string | null;
+        };
+        Update: {
+          action?: string;
+          actor_id?: string | null;
+          business_id?: string | null;
+          created_at?: string;
+          entity_id?: string | null;
+          entity_type?: string;
+          id?: string;
+          metadata?: NonNullable<Json>;
+          supplier_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "audit_logs_actor_id_fkey";
+            columns: ["actor_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "audit_logs_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "audit_logs_supplier_id_fkey";
+            columns: ["supplier_id"];
+            isOneToOne: false;
+            referencedRelation: "suppliers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      business_members: {
+        Row: {
+          business_id: string;
+          created_at: string;
+          id: string;
+          role: Database["public"]["Enums"]["member_role"];
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          business_id: string;
+          created_at?: string;
+          id?: string;
+          role?: Database["public"]["Enums"]["member_role"];
+          user_id: string;
+        };
+        Update: {
+          business_id?: string;
+          created_at?: string;
+          id?: string;
+          role?: Database["public"]["Enums"]["member_role"];
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "business_members_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "business_members_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      businesses: {
+        Row: {
+          address: string | null;
+          city: string;
+          created_at: string;
+          created_by: string | null;
+          email: string | null;
+          id: string;
+          name: string;
+          phone: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          address?: string | null;
+          city: string;
+          created_at?: string;
+          created_by?: string | null;
+          email?: string | null;
+          id?: string;
+          name: string;
+          phone: string;
+          updated_at?: string;
+        };
+        Update: {
+          address?: string | null;
+          city?: string;
+          created_at?: string;
+          created_by?: string | null;
+          email?: string | null;
+          id?: string;
+          name?: string;
+          phone?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "businesses_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      customers: {
+        Row: {
+          business_id: string;
+          created_at: string;
+          created_by: string | null;
+          email: string | null;
+          full_name: string;
+          id: string;
+          notes: string | null;
+          phone: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          business_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          email?: string | null;
+          full_name: string;
+          id?: string;
+          notes?: string | null;
+          phone: string;
+          updated_at?: string;
+        };
+        Update: {
+          business_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          email?: string | null;
+          full_name?: string;
+          id?: string;
+          notes?: string | null;
+          phone?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "customers_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "customers_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      devices: {
+        Row: {
+          brand: string;
+          business_id: string;
+          colour: string | null;
+          created_at: string;
+          created_by: string | null;
+          customer_id: string;
+          device_type: Database["public"]["Enums"]["device_type"];
+          id: string;
+          model: string;
+          notes: string | null;
+          serial_number: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          brand: string;
+          business_id: string;
+          colour?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          customer_id: string;
+          device_type: Database["public"]["Enums"]["device_type"];
+          id?: string;
+          model: string;
+          notes?: string | null;
+          serial_number?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          brand?: string;
+          business_id?: string;
+          colour?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          customer_id?: string;
+          device_type?: Database["public"]["Enums"]["device_type"];
+          id?: string;
+          model?: string;
+          notes?: string | null;
+          serial_number?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "devices_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "devices_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "devices_customer_fkey";
+            columns: ["customer_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "customers";
+            referencedColumns: ["id", "business_id"];
+          },
+        ];
+      };
+      parts_categories: {
+        Row: {
+          created_at: string;
+          description: string | null;
+          id: string;
+          is_active: boolean;
+          name: string;
+          slug: string;
+          sort_order: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          description?: string | null;
+          id?: string;
+          is_active?: boolean;
+          name: string;
+          slug: string;
+          sort_order?: number;
+        };
+        Update: {
+          created_at?: string;
+          description?: string | null;
+          id?: string;
+          is_active?: boolean;
+          name?: string;
+          slug?: string;
+          sort_order?: number;
+        };
+        Relationships: [];
+      };
+      parts_request_recipients: {
+        Row: {
+          business_id: string;
+          created_at: string;
+          id: string;
+          parts_request_id: string;
+          supplier_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          business_id: string;
+          created_at?: string;
+          id?: string;
+          parts_request_id: string;
+          supplier_id: string;
+        };
+        Update: {
+          business_id?: string;
+          created_at?: string;
+          id?: string;
+          parts_request_id?: string;
+          supplier_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "parts_request_recipients_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "parts_request_recipients_request_fkey";
+            columns: ["parts_request_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "parts_request_list";
+            referencedColumns: ["id", "business_id"];
+          },
+          {
+            foreignKeyName: "parts_request_recipients_request_fkey";
+            columns: ["parts_request_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "parts_requests";
+            referencedColumns: ["id", "business_id"];
+          },
+          {
+            foreignKeyName: "parts_request_recipients_supplier_id_fkey";
+            columns: ["supplier_id"];
+            isOneToOne: false;
+            referencedRelation: "suppliers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      parts_requests: {
+        Row: {
+          accepted_at: string | null;
+          business_id: string;
+          cancelled_at: string | null;
+          category_id: string;
+          created_at: string;
+          created_by: string | null;
+          description: string | null;
+          device_make: string | null;
+          device_model: string | null;
+          id: string;
+          needed_by: string | null;
+          part_name: string;
+          preferred_condition:
+            Database["public"]["Enums"]["part_condition"] | null;
+          quantity: number;
+          reference: string;
+          repair_job_id: string | null;
+          request_key: string;
+          status: Database["public"]["Enums"]["parts_request_status"];
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          accepted_at?: string | null;
+          business_id: string;
+          cancelled_at?: string | null;
+          category_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string | null;
+          device_make?: string | null;
+          device_model?: string | null;
+          id?: string;
+          needed_by?: string | null;
+          part_name: string;
+          preferred_condition?:
+            Database["public"]["Enums"]["part_condition"] | null;
+          quantity?: number;
+          reference: string;
+          repair_job_id?: string | null;
+          request_key: string;
+          status?: Database["public"]["Enums"]["parts_request_status"];
+          updated_at?: string;
+        };
+        Update: {
+          accepted_at?: string | null;
+          business_id?: string;
+          cancelled_at?: string | null;
+          category_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string | null;
+          device_make?: string | null;
+          device_model?: string | null;
+          id?: string;
+          needed_by?: string | null;
+          part_name?: string;
+          preferred_condition?:
+            Database["public"]["Enums"]["part_condition"] | null;
+          quantity?: number;
+          reference?: string;
+          repair_job_id?: string | null;
+          request_key?: string;
+          status?: Database["public"]["Enums"]["parts_request_status"];
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "parts_requests_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "parts_requests_category_id_fkey";
+            columns: ["category_id"];
+            isOneToOne: false;
+            referencedRelation: "parts_categories";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "parts_requests_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "parts_requests_repair_job_fkey";
+            columns: ["repair_job_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "repair_job_list";
+            referencedColumns: ["id", "business_id"];
+          },
+          {
+            foreignKeyName: "parts_requests_repair_job_fkey";
+            columns: ["repair_job_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "repair_jobs";
+            referencedColumns: ["id", "business_id"];
+          },
+        ];
+      };
+      profiles: {
+        Row: {
+          created_at: string;
+          full_name: string;
+          id: string;
+          phone: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          full_name?: string;
+          id: string;
+          phone?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          full_name?: string;
+          id?: string;
+          phone?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      repair_attachments: {
+        Row: {
+          business_id: string;
+          caption: string | null;
+          content_type: string;
+          created_at: string;
+          file_name: string;
+          id: string;
+          repair_job_id: string;
+          size_bytes: number;
+          storage_path: string;
+          uploaded_by: string | null;
+          visibility: Database["public"]["Enums"]["repair_visibility"];
+        };
+        ComputedFields: never;
+        Insert: {
+          business_id: string;
+          caption?: string | null;
+          content_type: string;
+          created_at?: string;
+          file_name: string;
+          id?: string;
+          repair_job_id: string;
+          size_bytes: number;
+          storage_path: string;
+          uploaded_by?: string | null;
+          visibility?: Database["public"]["Enums"]["repair_visibility"];
+        };
+        Update: {
+          business_id?: string;
+          caption?: string | null;
+          content_type?: string;
+          created_at?: string;
+          file_name?: string;
+          id?: string;
+          repair_job_id?: string;
+          size_bytes?: number;
+          storage_path?: string;
+          uploaded_by?: string | null;
+          visibility?: Database["public"]["Enums"]["repair_visibility"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "repair_attachments_job_fkey";
+            columns: ["repair_job_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "repair_job_list";
+            referencedColumns: ["id", "business_id"];
+          },
+          {
+            foreignKeyName: "repair_attachments_job_fkey";
+            columns: ["repair_job_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "repair_jobs";
+            referencedColumns: ["id", "business_id"];
+          },
+          {
+            foreignKeyName: "repair_attachments_uploaded_by_fkey";
+            columns: ["uploaded_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      repair_jobs: {
+        Row: {
+          business_id: string;
+          collected_at: string | null;
+          completed_at: string | null;
+          created_at: string;
+          created_by: string | null;
+          currency: Database["public"]["Enums"]["currency_code"];
+          customer_id: string;
+          device_id: string;
+          diagnosis: string | null;
+          estimate_amount: number | null;
+          id: string;
+          intake_condition: string | null;
+          intake_key: string;
+          promised_at: string | null;
+          received_at: string;
+          reference: string;
+          reported_fault: string;
+          status: Database["public"]["Enums"]["repair_status"];
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          business_id: string;
+          collected_at?: string | null;
+          completed_at?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: Database["public"]["Enums"]["currency_code"];
+          customer_id: string;
+          device_id: string;
+          diagnosis?: string | null;
+          estimate_amount?: number | null;
+          id?: string;
+          intake_condition?: string | null;
+          intake_key: string;
+          promised_at?: string | null;
+          received_at?: string;
+          reference: string;
+          reported_fault: string;
+          status?: Database["public"]["Enums"]["repair_status"];
+          updated_at?: string;
+        };
+        Update: {
+          business_id?: string;
+          collected_at?: string | null;
+          completed_at?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: Database["public"]["Enums"]["currency_code"];
+          customer_id?: string;
+          device_id?: string;
+          diagnosis?: string | null;
+          estimate_amount?: number | null;
+          id?: string;
+          intake_condition?: string | null;
+          intake_key?: string;
+          promised_at?: string | null;
+          received_at?: string;
+          reference?: string;
+          reported_fault?: string;
+          status?: Database["public"]["Enums"]["repair_status"];
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "repair_jobs_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "repair_jobs_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "repair_jobs_customer_fkey";
+            columns: ["customer_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "customers";
+            referencedColumns: ["id", "business_id"];
+          },
+          {
+            foreignKeyName: "repair_jobs_device_fkey";
+            columns: ["device_id", "customer_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "device_list";
+            referencedColumns: ["id", "customer_id", "business_id"];
+          },
+          {
+            foreignKeyName: "repair_jobs_device_fkey";
+            columns: ["device_id", "customer_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "devices";
+            referencedColumns: ["id", "customer_id", "business_id"];
+          },
+        ];
+      };
+      repair_notes: {
+        Row: {
+          author_id: string | null;
+          body: string;
+          business_id: string;
+          created_at: string;
+          id: string;
+          repair_job_id: string;
+          visibility: Database["public"]["Enums"]["repair_visibility"];
+        };
+        ComputedFields: never;
+        Insert: {
+          author_id?: string | null;
+          body: string;
+          business_id: string;
+          created_at?: string;
+          id?: string;
+          repair_job_id: string;
+          visibility?: Database["public"]["Enums"]["repair_visibility"];
+        };
+        Update: {
+          author_id?: string | null;
+          body?: string;
+          business_id?: string;
+          created_at?: string;
+          id?: string;
+          repair_job_id?: string;
+          visibility?: Database["public"]["Enums"]["repair_visibility"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "repair_notes_author_id_fkey";
+            columns: ["author_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "repair_notes_job_fkey";
+            columns: ["repair_job_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "repair_job_list";
+            referencedColumns: ["id", "business_id"];
+          },
+          {
+            foreignKeyName: "repair_notes_job_fkey";
+            columns: ["repair_job_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "repair_jobs";
+            referencedColumns: ["id", "business_id"];
+          },
+        ];
+      };
+      repair_status_history: {
+        Row: {
+          business_id: string;
+          changed_by: string | null;
+          created_at: string;
+          from_status: Database["public"]["Enums"]["repair_status"] | null;
+          id: string;
+          note: string | null;
+          repair_job_id: string;
+          to_status: Database["public"]["Enums"]["repair_status"];
+        };
+        ComputedFields: never;
+        Insert: {
+          business_id: string;
+          changed_by?: string | null;
+          created_at?: string;
+          from_status?: Database["public"]["Enums"]["repair_status"] | null;
+          id?: string;
+          note?: string | null;
+          repair_job_id: string;
+          to_status: Database["public"]["Enums"]["repair_status"];
+        };
+        Update: {
+          business_id?: string;
+          changed_by?: string | null;
+          created_at?: string;
+          from_status?: Database["public"]["Enums"]["repair_status"] | null;
+          id?: string;
+          note?: string | null;
+          repair_job_id?: string;
+          to_status?: Database["public"]["Enums"]["repair_status"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "repair_status_history_changed_by_fkey";
+            columns: ["changed_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "repair_status_history_job_fkey";
+            columns: ["repair_job_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "repair_job_list";
+            referencedColumns: ["id", "business_id"];
+          },
+          {
+            foreignKeyName: "repair_status_history_job_fkey";
+            columns: ["repair_job_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "repair_jobs";
+            referencedColumns: ["id", "business_id"];
+          },
+        ];
+      };
+      repair_status_transitions: {
+        Row: {
+          from_status: Database["public"]["Enums"]["repair_status"];
+          to_status: Database["public"]["Enums"]["repair_status"];
+        };
+        ComputedFields: never;
+        Insert: {
+          from_status: Database["public"]["Enums"]["repair_status"];
+          to_status: Database["public"]["Enums"]["repair_status"];
+        };
+        Update: {
+          from_status?: Database["public"]["Enums"]["repair_status"];
+          to_status?: Database["public"]["Enums"]["repair_status"];
+        };
+        Relationships: [];
+      };
+      supplier_members: {
+        Row: {
+          created_at: string;
+          id: string;
+          role: Database["public"]["Enums"]["member_role"];
+          supplier_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          role?: Database["public"]["Enums"]["member_role"];
+          supplier_id: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          role?: Database["public"]["Enums"]["member_role"];
+          supplier_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "supplier_members_supplier_id_fkey";
+            columns: ["supplier_id"];
+            isOneToOne: false;
+            referencedRelation: "suppliers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "supplier_members_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      supplier_parts_categories: {
+        Row: {
+          category_id: string;
+          created_at: string;
+          supplier_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          category_id: string;
+          created_at?: string;
+          supplier_id: string;
+        };
+        Update: {
+          category_id?: string;
+          created_at?: string;
+          supplier_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "supplier_parts_categories_category_id_fkey";
+            columns: ["category_id"];
+            isOneToOne: false;
+            referencedRelation: "parts_categories";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "supplier_parts_categories_supplier_id_fkey";
+            columns: ["supplier_id"];
+            isOneToOne: false;
+            referencedRelation: "suppliers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      supplier_quotes: {
+        Row: {
+          accepted_at: string | null;
+          available_in_days: number;
+          business_id: string;
+          created_at: string;
+          created_by: string | null;
+          currency: Database["public"]["Enums"]["currency_code"];
+          id: string;
+          notes: string | null;
+          part_condition: Database["public"]["Enums"]["part_condition"];
+          parts_request_id: string;
+          quantity: number;
+          revision: number;
+          status: Database["public"]["Enums"]["supplier_quote_status"];
+          submitted_at: string;
+          supplier_id: string;
+          total_price: number | null;
+          unit_price: number;
+          updated_at: string;
+          updated_by: string | null;
+          warranty_days: number | null;
+          withdrawn_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          accepted_at?: string | null;
+          available_in_days?: number;
+          business_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: Database["public"]["Enums"]["currency_code"];
+          id?: string;
+          notes?: string | null;
+          part_condition: Database["public"]["Enums"]["part_condition"];
+          parts_request_id: string;
+          quantity: number;
+          revision?: number;
+          status?: Database["public"]["Enums"]["supplier_quote_status"];
+          submitted_at?: string;
+          supplier_id: string;
+          total_price?: never;
+          unit_price: number;
+          updated_at?: string;
+          updated_by?: string | null;
+          warranty_days?: number | null;
+          withdrawn_at?: string | null;
+        };
+        Update: {
+          accepted_at?: string | null;
+          available_in_days?: number;
+          business_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: Database["public"]["Enums"]["currency_code"];
+          id?: string;
+          notes?: string | null;
+          part_condition?: Database["public"]["Enums"]["part_condition"];
+          parts_request_id?: string;
+          quantity?: number;
+          revision?: number;
+          status?: Database["public"]["Enums"]["supplier_quote_status"];
+          submitted_at?: string;
+          supplier_id?: string;
+          total_price?: never;
+          unit_price?: number;
+          updated_at?: string;
+          updated_by?: string | null;
+          warranty_days?: number | null;
+          withdrawn_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "supplier_quotes_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "supplier_quotes_recipient_fkey";
+            columns: ["parts_request_id", "supplier_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "parts_request_recipients";
+            referencedColumns: [
+              "parts_request_id",
+              "supplier_id",
+              "business_id",
+            ];
+          },
+          {
+            foreignKeyName: "supplier_quotes_supplier_id_fkey";
+            columns: ["supplier_id"];
+            isOneToOne: false;
+            referencedRelation: "suppliers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "supplier_quotes_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      suppliers: {
+        Row: {
+          address: string | null;
+          city: string;
+          contact_person: string | null;
+          created_at: string;
+          created_by: string | null;
+          delivers_nationwide: boolean;
+          email: string | null;
+          id: string;
+          name: string;
+          phone: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          address?: string | null;
+          city: string;
+          contact_person?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          delivers_nationwide?: boolean;
+          email?: string | null;
+          id?: string;
+          name: string;
+          phone: string;
+          updated_at?: string;
+        };
+        Update: {
+          address?: string | null;
+          city?: string;
+          contact_person?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          delivers_nationwide?: boolean;
+          email?: string | null;
+          id?: string;
+          name?: string;
+          phone?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "suppliers_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+    };
+    Views: {
+      device_list: {
+        Row: {
+          brand: string | null;
+          business_id: string | null;
+          colour: string | null;
+          created_at: string | null;
+          customer_id: string | null;
+          customer_name: string | null;
+          customer_phone: string | null;
+          device_type: Database["public"]["Enums"]["device_type"] | null;
+          id: string | null;
+          model: string | null;
+          serial_number: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "devices_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "devices_customer_fkey";
+            columns: ["customer_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "customers";
+            referencedColumns: ["id", "business_id"];
+          },
+        ];
+      };
+      parts_request_list: {
+        Row: {
+          business_id: string | null;
+          category_id: string | null;
+          category_name: string | null;
+          created_at: string | null;
+          device_make: string | null;
+          device_model: string | null;
+          id: string | null;
+          needed_by: string | null;
+          part_name: string | null;
+          quantity: number | null;
+          quote_count: number | null;
+          recipient_count: number | null;
+          reference: string | null;
+          repair_job_id: string | null;
+          repair_reference: string | null;
+          status: Database["public"]["Enums"]["parts_request_status"] | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "parts_requests_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "parts_requests_category_id_fkey";
+            columns: ["category_id"];
+            isOneToOne: false;
+            referencedRelation: "parts_categories";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "parts_requests_repair_job_fkey";
+            columns: ["repair_job_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "repair_job_list";
+            referencedColumns: ["id", "business_id"];
+          },
+          {
+            foreignKeyName: "parts_requests_repair_job_fkey";
+            columns: ["repair_job_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "repair_jobs";
+            referencedColumns: ["id", "business_id"];
+          },
+        ];
+      };
+      repair_job_list: {
+        Row: {
+          business_id: string | null;
+          currency: Database["public"]["Enums"]["currency_code"] | null;
+          customer_id: string | null;
+          customer_name: string | null;
+          customer_phone: string | null;
+          device_brand: string | null;
+          device_id: string | null;
+          device_model: string | null;
+          device_type: Database["public"]["Enums"]["device_type"] | null;
+          estimate_amount: number | null;
+          id: string | null;
+          promised_at: string | null;
+          received_at: string | null;
+          reference: string | null;
+          reported_fault: string | null;
+          status: Database["public"]["Enums"]["repair_status"] | null;
+          updated_at: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "repair_jobs_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "repair_jobs_customer_fkey";
+            columns: ["customer_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "customers";
+            referencedColumns: ["id", "business_id"];
+          },
+          {
+            foreignKeyName: "repair_jobs_device_fkey";
+            columns: ["device_id", "customer_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "device_list";
+            referencedColumns: ["id", "customer_id", "business_id"];
+          },
+          {
+            foreignKeyName: "repair_jobs_device_fkey";
+            columns: ["device_id", "customer_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "devices";
+            referencedColumns: ["id", "customer_id", "business_id"];
+          },
+        ];
+      };
+      supplier_request_list: {
+        Row: {
+          business_city: string | null;
+          business_name: string | null;
+          category_id: string | null;
+          category_name: string | null;
+          device_make: string | null;
+          device_model: string | null;
+          id: string | null;
+          needed_by: string | null;
+          part_name: string | null;
+          preferred_condition:
+            Database["public"]["Enums"]["part_condition"] | null;
+          quantity: number | null;
+          quote_currency: Database["public"]["Enums"]["currency_code"] | null;
+          quote_id: string | null;
+          quote_status:
+            Database["public"]["Enums"]["supplier_quote_status"] | null;
+          quote_total_price: number | null;
+          quote_updated_at: string | null;
+          received_at: string | null;
+          reference: string | null;
+          status: Database["public"]["Enums"]["parts_request_status"] | null;
+          supplier_id: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "parts_request_recipients_supplier_id_fkey";
+            columns: ["supplier_id"];
+            isOneToOne: false;
+            referencedRelation: "suppliers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "parts_requests_category_id_fkey";
+            columns: ["category_id"];
+            isOneToOne: false;
+            referencedRelation: "parts_categories";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+    };
+    Functions: {
+      accept_supplier_quote: {
+        Args: { p_expected_revision: number; p_supplier_quote_id: string };
+        Returns: undefined;
+      };
+      add_parts_request_recipients: {
+        Args: { p_parts_request_id: string; p_supplier_ids: string[] };
+        Returns: number;
+      };
+      cancel_parts_request: {
+        Args: { p_parts_request_id: string };
+        Returns: undefined;
+      };
+      change_repair_status: {
+        Args: {
+          p_expected_status: Database["public"]["Enums"]["repair_status"];
+          p_new_status: Database["public"]["Enums"]["repair_status"];
+          p_note?: string;
+          p_repair_job_id: string;
+        };
+        Returns: undefined;
+      };
+      create_parts_request: {
+        Args: {
+          p_category_id: string;
+          p_description?: string;
+          p_device_make?: string;
+          p_device_model?: string;
+          p_needed_by?: string;
+          p_part_name: string;
+          p_preferred_condition?: Database["public"]["Enums"]["part_condition"];
+          p_quantity?: number;
+          p_repair_job_id?: string;
+          p_request_key: string;
+          p_supplier_ids: string[];
+        };
+        Returns: {
+          already_existed: boolean;
+          parts_request_id: string;
+          parts_request_reference: string;
+        }[];
+      };
+      create_repair_intake: {
+        Args: {
+          p_currency?: Database["public"]["Enums"]["currency_code"];
+          p_customer_email?: string;
+          p_customer_full_name?: string;
+          p_customer_id?: string;
+          p_customer_phone?: string;
+          p_device_brand?: string;
+          p_device_colour?: string;
+          p_device_id?: string;
+          p_device_model?: string;
+          p_device_serial_number?: string;
+          p_device_type?: Database["public"]["Enums"]["device_type"];
+          p_estimate_amount?: number;
+          p_intake_condition?: string;
+          p_intake_key: string;
+          p_promised_at?: string;
+          p_reported_fault: string;
+        };
+        Returns: {
+          already_existed: boolean;
+          repair_job_id: string;
+          repair_reference: string;
+        }[];
+      };
+      list_parts_suppliers: {
+        Args: { p_category_id: string };
+        Returns: {
+          city: string;
+          delivers_nationwide: boolean;
+          name: string;
+          supplier_id: string;
+        }[];
+      };
+      register_business: {
+        Args: {
+          p_address?: string;
+          p_city: string;
+          p_email?: string;
+          p_name: string;
+          p_phone: string;
+        };
+        Returns: string;
+      };
+      register_supplier: {
+        Args: {
+          p_address?: string;
+          p_city: string;
+          p_contact_person?: string;
+          p_email?: string;
+          p_name: string;
+          p_phone: string;
+        };
+        Returns: string;
+      };
+      submit_supplier_quote: {
+        Args: {
+          p_available_in_days?: number;
+          p_currency?: Database["public"]["Enums"]["currency_code"];
+          p_notes?: string;
+          p_part_condition: Database["public"]["Enums"]["part_condition"];
+          p_parts_request_id: string;
+          p_quantity: number;
+          p_unit_price: number;
+          p_warranty_days?: number;
+        };
+        Returns: {
+          quote_revision: number;
+          supplier_quote_id: string;
+        }[];
+      };
+      update_supplier_profile: {
+        Args: {
+          p_address?: string;
+          p_category_ids: string[];
+          p_city: string;
+          p_contact_person?: string;
+          p_delivers_nationwide: boolean;
+          p_email?: string;
+          p_name: string;
+          p_phone: string;
+        };
+        Returns: undefined;
+      };
+      withdraw_supplier_quote: {
+        Args: { p_supplier_quote_id: string };
+        Returns: undefined;
+      };
+    };
+    Enums: {
+      currency_code: "USD" | "ZWG";
+      device_type:
+        "phone" | "tablet" | "laptop" | "desktop" | "smartwatch" | "other";
+      member_role: "owner" | "staff";
+      part_condition:
+        "new_original" | "new_compatible" | "refurbished" | "used";
+      parts_request_status: "open" | "accepted" | "cancelled";
+      repair_status:
+        | "received"
+        | "diagnosing"
+        | "awaiting_approval"
+        | "awaiting_parts"
+        | "in_repair"
+        | "ready_for_collection"
+        | "collected"
+        | "cancelled";
+      repair_visibility: "internal" | "customer";
+      supplier_quote_status:
+        "submitted" | "withdrawn" | "accepted" | "not_selected";
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+};
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<
+  keyof Database,
+  "public"
+>];
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R;
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R;
+      }
+      ? R
+      : never
+    : never;
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I;
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I;
+      }
+      ? I
+      : never
+    : never;
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U;
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U;
+      }
+      ? U
+      : never
+    : never;
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never;
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never;
+
+export const Constants = {
+  public: {
+    Enums: {
+      currency_code: ["USD", "ZWG"],
+      device_type: [
+        "phone",
+        "tablet",
+        "laptop",
+        "desktop",
+        "smartwatch",
+        "other",
+      ],
+      member_role: ["owner", "staff"],
+      part_condition: ["new_original", "new_compatible", "refurbished", "used"],
+      parts_request_status: ["open", "accepted", "cancelled"],
+      repair_status: [
+        "received",
+        "diagnosing",
+        "awaiting_approval",
+        "awaiting_parts",
+        "in_repair",
+        "ready_for_collection",
+        "collected",
+        "cancelled",
+      ],
+      repair_visibility: ["internal", "customer"],
+      supplier_quote_status: [
+        "submitted",
+        "withdrawn",
+        "accepted",
+        "not_selected",
+      ],
+    },
+  },
+} as const;
