@@ -457,6 +457,13 @@ export type Database = {
             foreignKeyName: "parts_requests_repair_job_fkey";
             columns: ["repair_job_id", "business_id"];
             isOneToOne: false;
+            referencedRelation: "repair_balances";
+            referencedColumns: ["repair_job_id", "business_id"];
+          },
+          {
+            foreignKeyName: "parts_requests_repair_job_fkey";
+            columns: ["repair_job_id", "business_id"];
+            isOneToOne: false;
             referencedRelation: "repair_job_list";
             referencedColumns: ["id", "business_id"];
           },
@@ -466,6 +473,104 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "repair_jobs";
             referencedColumns: ["id", "business_id"];
+          },
+        ];
+      };
+      payments: {
+        Row: {
+          amount: number;
+          business_id: string;
+          currency: Database["public"]["Enums"]["currency_code"];
+          id: string;
+          kind: Database["public"]["Enums"]["payment_kind"];
+          method: Database["public"]["Enums"]["payment_method"];
+          notes: string | null;
+          payment_key: string;
+          recorded_at: string;
+          recorded_by: string | null;
+          reference: string | null;
+          repair_job_id: string;
+          void_reason: string | null;
+          voided_at: string | null;
+          voided_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          business_id: string;
+          currency: Database["public"]["Enums"]["currency_code"];
+          id?: string;
+          kind: Database["public"]["Enums"]["payment_kind"];
+          method: Database["public"]["Enums"]["payment_method"];
+          notes?: string | null;
+          payment_key: string;
+          recorded_at?: string;
+          recorded_by?: string | null;
+          reference?: string | null;
+          repair_job_id: string;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          voided_by?: string | null;
+        };
+        Update: {
+          amount?: number;
+          business_id?: string;
+          currency?: Database["public"]["Enums"]["currency_code"];
+          id?: string;
+          kind?: Database["public"]["Enums"]["payment_kind"];
+          method?: Database["public"]["Enums"]["payment_method"];
+          notes?: string | null;
+          payment_key?: string;
+          recorded_at?: string;
+          recorded_by?: string | null;
+          reference?: string | null;
+          repair_job_id?: string;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          voided_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "payments_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payments_job_fkey";
+            columns: ["repair_job_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "repair_balances";
+            referencedColumns: ["repair_job_id", "business_id"];
+          },
+          {
+            foreignKeyName: "payments_job_fkey";
+            columns: ["repair_job_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "repair_job_list";
+            referencedColumns: ["id", "business_id"];
+          },
+          {
+            foreignKeyName: "payments_job_fkey";
+            columns: ["repair_job_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "repair_jobs";
+            referencedColumns: ["id", "business_id"];
+          },
+          {
+            foreignKeyName: "payments_recorded_by_fkey";
+            columns: ["recorded_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payments_voided_by_fkey";
+            columns: ["voided_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
           },
         ];
       };
@@ -536,6 +641,13 @@ export type Database = {
           visibility?: Database["public"]["Enums"]["repair_visibility"];
         };
         Relationships: [
+          {
+            foreignKeyName: "repair_attachments_job_fkey";
+            columns: ["repair_job_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "repair_balances";
+            referencedColumns: ["repair_job_id", "business_id"];
+          },
           {
             foreignKeyName: "repair_attachments_job_fkey";
             columns: ["repair_job_id", "business_id"];
@@ -703,6 +815,13 @@ export type Database = {
             foreignKeyName: "repair_notes_job_fkey";
             columns: ["repair_job_id", "business_id"];
             isOneToOne: false;
+            referencedRelation: "repair_balances";
+            referencedColumns: ["repair_job_id", "business_id"];
+          },
+          {
+            foreignKeyName: "repair_notes_job_fkey";
+            columns: ["repair_job_id", "business_id"];
+            isOneToOne: false;
             referencedRelation: "repair_job_list";
             referencedColumns: ["id", "business_id"];
           },
@@ -754,6 +873,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "repair_status_history_job_fkey";
+            columns: ["repair_job_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "repair_balances";
+            referencedColumns: ["repair_job_id", "business_id"];
           },
           {
             foreignKeyName: "repair_status_history_job_fkey";
@@ -1018,6 +1144,92 @@ export type Database = {
           },
         ];
       };
+      tracking_links: {
+        Row: {
+          business_id: string;
+          created_at: string;
+          created_by: string | null;
+          expires_at: string;
+          id: string;
+          last_viewed_at: string | null;
+          repair_job_id: string;
+          revoked_at: string | null;
+          revoked_by: string | null;
+          token_hash: string;
+          view_count: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          business_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          expires_at: string;
+          id?: string;
+          last_viewed_at?: string | null;
+          repair_job_id: string;
+          revoked_at?: string | null;
+          revoked_by?: string | null;
+          token_hash: string;
+          view_count?: number;
+        };
+        Update: {
+          business_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          expires_at?: string;
+          id?: string;
+          last_viewed_at?: string | null;
+          repair_job_id?: string;
+          revoked_at?: string | null;
+          revoked_by?: string | null;
+          token_hash?: string;
+          view_count?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tracking_links_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tracking_links_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tracking_links_job_fkey";
+            columns: ["repair_job_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "repair_balances";
+            referencedColumns: ["repair_job_id", "business_id"];
+          },
+          {
+            foreignKeyName: "tracking_links_job_fkey";
+            columns: ["repair_job_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "repair_job_list";
+            referencedColumns: ["id", "business_id"];
+          },
+          {
+            foreignKeyName: "tracking_links_job_fkey";
+            columns: ["repair_job_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "repair_jobs";
+            referencedColumns: ["id", "business_id"];
+          },
+          {
+            foreignKeyName: "tracking_links_revoked_by_fkey";
+            columns: ["revoked_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       device_list: {
@@ -1091,6 +1303,13 @@ export type Database = {
             foreignKeyName: "parts_requests_repair_job_fkey";
             columns: ["repair_job_id", "business_id"];
             isOneToOne: false;
+            referencedRelation: "repair_balances";
+            referencedColumns: ["repair_job_id", "business_id"];
+          },
+          {
+            foreignKeyName: "parts_requests_repair_job_fkey";
+            columns: ["repair_job_id", "business_id"];
+            isOneToOne: false;
             referencedRelation: "repair_job_list";
             referencedColumns: ["id", "business_id"];
           },
@@ -1100,6 +1319,78 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "repair_jobs";
             referencedColumns: ["id", "business_id"];
+          },
+        ];
+      };
+      payment_list: {
+        Row: {
+          amount: number | null;
+          business_id: string | null;
+          currency: Database["public"]["Enums"]["currency_code"] | null;
+          customer_name: string | null;
+          id: string | null;
+          kind: Database["public"]["Enums"]["payment_kind"] | null;
+          method: Database["public"]["Enums"]["payment_method"] | null;
+          recorded_at: string | null;
+          recorded_by_name: string | null;
+          reference: string | null;
+          repair_job_id: string | null;
+          repair_reference: string | null;
+          void_reason: string | null;
+          voided_at: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "payments_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payments_job_fkey";
+            columns: ["repair_job_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "repair_balances";
+            referencedColumns: ["repair_job_id", "business_id"];
+          },
+          {
+            foreignKeyName: "payments_job_fkey";
+            columns: ["repair_job_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "repair_job_list";
+            referencedColumns: ["id", "business_id"];
+          },
+          {
+            foreignKeyName: "payments_job_fkey";
+            columns: ["repair_job_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "repair_jobs";
+            referencedColumns: ["id", "business_id"];
+          },
+        ];
+      };
+      repair_balances: {
+        Row: {
+          balance_due: number | null;
+          business_id: string | null;
+          currency: Database["public"]["Enums"]["currency_code"] | null;
+          estimate_amount: number | null;
+          net_paid: number | null;
+          payment_count: number | null;
+          repair_job_id: string | null;
+          total_paid: number | null;
+          total_refunded: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "repair_jobs_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
           },
         ];
       };
@@ -1266,6 +1557,15 @@ export type Database = {
           repair_reference: string;
         }[];
       };
+      create_tracking_link: {
+        Args: { p_repair_job_id: string };
+        Returns: {
+          link_expires_at: string;
+          tracking_link_id: string;
+          tracking_token: string;
+        }[];
+      };
+      get_repair_tracking: { Args: { p_token: string }; Returns: Json };
       list_parts_suppliers: {
         Args: { p_category_id: string };
         Returns: {
@@ -1273,6 +1573,21 @@ export type Database = {
           delivers_nationwide: boolean;
           name: string;
           supplier_id: string;
+        }[];
+      };
+      record_payment: {
+        Args: {
+          p_amount: number;
+          p_kind: Database["public"]["Enums"]["payment_kind"];
+          p_method: Database["public"]["Enums"]["payment_method"];
+          p_notes?: string;
+          p_payment_key: string;
+          p_reference?: string;
+          p_repair_job_id: string;
+        };
+        Returns: {
+          already_existed: boolean;
+          payment_id: string;
         }[];
       };
       register_business: {
@@ -1295,6 +1610,10 @@ export type Database = {
           p_phone: string;
         };
         Returns: string;
+      };
+      revoke_tracking_link: {
+        Args: { p_tracking_link_id: string };
+        Returns: undefined;
       };
       submit_supplier_quote: {
         Args: {
@@ -1325,6 +1644,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      void_payment: {
+        Args: { p_payment_id: string; p_reason: string };
+        Returns: undefined;
+      };
       withdraw_supplier_quote: {
         Args: { p_supplier_quote_id: string };
         Returns: undefined;
@@ -1338,6 +1661,16 @@ export type Database = {
       part_condition:
         "new_original" | "new_compatible" | "refurbished" | "used";
       parts_request_status: "open" | "accepted" | "cancelled";
+      payment_kind: "deposit" | "payment" | "refund";
+      payment_method:
+        | "cash"
+        | "ecocash"
+        | "onemoney"
+        | "innbucks"
+        | "zipit"
+        | "card"
+        | "bank_transfer"
+        | "other";
       repair_status:
         | "received"
         | "diagnosing"
@@ -1489,6 +1822,17 @@ export const Constants = {
       member_role: ["owner", "staff"],
       part_condition: ["new_original", "new_compatible", "refurbished", "used"],
       parts_request_status: ["open", "accepted", "cancelled"],
+      payment_kind: ["deposit", "payment", "refund"],
+      payment_method: [
+        "cash",
+        "ecocash",
+        "onemoney",
+        "innbucks",
+        "zipit",
+        "card",
+        "bank_transfer",
+        "other",
+      ],
       repair_status: [
         "received",
         "diagnosing",

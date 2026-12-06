@@ -13,7 +13,8 @@ import { Constants, type Enums } from "@/types/database";
  * most 10 integer digits and 2 decimals, Number(value) serialises back to
  * exactly the same decimal text, and Postgres parses that text directly as
  * numeric, so no rounding occurs. No arithmetic is done on the value in
- * between. Totals and balances are calculated in the database (Phase 5).
+ * between. Totals and balances are calculated in the database
+ * (public.repair_balances).
  */
 
 export type CurrencyCode = Enums<"currency_code">;

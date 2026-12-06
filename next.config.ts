@@ -36,7 +36,21 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Tracking links carry a secret token in the URL: never send it to
+      // other sites (photo hosts, WhatsApp, phone links) as a referrer, and
+      // keep the pages out of search engines and shared caches. Listed
+      // after the global rule so these values win.
+      {
+        source: "/track/:path*",
+        headers: [
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Cache-Control", value: "private, no-store" },
+        ],
+      },
+    ];
   },
   async redirects() {
     // "/" opens the dashboard; proxy.ts then sends signed-out visitors to

@@ -32,7 +32,7 @@ const DATABASE_MESSAGES: Record<string, string> = {
     "This repair already has the maximum of 20 photos. Remove one before adding another.",
   // Parts sourcing (Phase 4)
   NO_SUPPLIER: "Only parts suppliers can do this.",
-  NOT_OWNER: "Only the account owner can change the supplier profile.",
+  NOT_OWNER: "Only the account owner can do this.",
   CATEGORY_NOT_FOUND:
     "One of the chosen parts categories is not available. Refresh the page and choose again.",
   TOO_MANY_CATEGORIES: "Choose at most 30 parts categories.",
@@ -51,12 +51,28 @@ const DATABASE_MESSAGES: Record<string, string> = {
     "This quotation was withdrawn or is no longer available. The page has been refreshed.",
   QUOTE_CHANGED:
     "The supplier changed this quotation after you loaded the page. Check the updated details and accept again.",
+  // Tracking and payments (Phase 5)
+  REPAIR_CANCELLED:
+    "This repair was cancelled. Only refunds can be recorded for it.",
+  PAYMENT_EXCEEDS_BALANCE:
+    "This amount is more than the balance due. If the price has changed, update the repair's estimate first.",
+  REFUND_EXCEEDS_PAID: "A refund cannot be more than the amount paid so far.",
+  DUPLICATE_PAYMENT_REFERENCE:
+    "A payment with this method and transaction reference is already recorded. Check the payments list before recording it again.",
+  PAYMENT_VOIDED: "This payment has already been voided.",
+  VOID_BREAKS_BALANCE:
+    "Voiding this would leave the payments inconsistent (for example, a refund larger than what was paid, or more paid than the estimate). Void the related record first or update the estimate.",
+  CURRENCY_LOCKED:
+    "The currency cannot be changed because payments are recorded in it. Void those payments first.",
+  ESTIMATE_BELOW_PAID:
+    "The estimate cannot be lower than the amount already paid. Record a refund first.",
 };
 
 /** Friendly messages for specific unique constraints (SQLSTATE 23505). */
 const UNIQUE_CONSTRAINT_MESSAGES: Record<string, string> = {
   customers_business_phone_key:
     "A customer with this phone number already exists.",
+  payments_reference_key: DATABASE_MESSAGES.DUPLICATE_PAYMENT_REFERENCE!,
 };
 
 export function databaseErrorMessage(error: PostgrestLikeError): string {

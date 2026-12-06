@@ -25,7 +25,7 @@ const VISIBILITY_OPTIONS = [
   {
     value: "customer",
     label: "Customer update",
-    hint: "Will be shown on the customer's tracking page (Phase 5).",
+    hint: "Shown on the customer's tracking page.",
   },
 ] as const;
 

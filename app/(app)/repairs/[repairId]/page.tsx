@@ -20,6 +20,10 @@ import {
 } from "@/features/devices/constants";
 import { PartsRequestStatusBadge } from "@/features/parts/components/status-badges";
 import { listPartsRequestsForRepair } from "@/features/parts/queries";
+import { RecordPaymentForm } from "@/features/payments/components/record-payment-form";
+import { RepairPaymentsList } from "@/features/payments/components/repair-payments-list";
+import { type PaymentKind } from "@/features/payments/constants";
+import { getRepairPayments } from "@/features/payments/queries";
 import { MAX_ATTACHMENTS_PER_REPAIR } from "@/features/repairs/attachments";
 import { DeletePhotoButton } from "@/features/repairs/components/delete-photo-button";
 import { RepairDetailsForm } from "@/features/repairs/components/repair-details-form";
@@ -32,12 +36,19 @@ import {
   isRepairClosed,
   REPAIR_STATUS_LABELS,
 } from "@/features/repairs/status";
+import { TrackingLinkPanel } from "@/features/tracking/components/tracking-link-panel";
+import { trackingLinkAllowed } from "@/features/tracking/constants";
+import { getLatestTrackingLink } from "@/features/tracking/queries";
 import { requireNavAccess } from "@/lib/auth/nav-access";
 import { formatDate, formatDateTime, formatPhone } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
 import { uuidSchema } from "@/lib/validation/fields";
 
 const isUuid = (value: string) => uuidSchema.safeParse(value).success;
+
+/** Any non-zero digit means the decimal text is above zero. */
+const isPositive = (amount: string | null) =>
+  amount !== null && /[1-9]/.test(amount);
 
 export const metadata: Metadata = { title: "Repair" };
 
@@ -64,17 +75,43 @@ export default async function RepairPage({
 }: PageProps<"/repairs/[repairId]">) {
   const business = await requireNavAccess("/repairs");
   const { repairId } = await params;
-  const [repair, partsRequests] = await Promise.all([
+  // getRepair returns null for IDs that are not UUIDs; the other queries
+  // are skipped for them.
+  const validId = isUuid(repairId);
+  const [repair, partsRequests, money, trackingLink] = await Promise.all([
     getRepair(business.id, repairId),
-    // Skips the query for IDs that are not UUIDs (getRepair returns null).
-    isUuid(repairId)
+    validId
       ? listPartsRequestsForRepair(business.id, repairId)
       : Promise.resolve([]),
+    validId ? getRepairPayments(business.id, repairId) : Promise.resolve(null),
+    validId
+      ? getLatestTrackingLink(business.id, repairId)
+      : Promise.resolve(null),
   ]);
-  if (!repair) notFound();
+  if (!repair || !money) notFound();
 
   const closed = isRepairClosed(repair.status);
   const estimate = formatMoney(repair.estimate_amount_text, repair.currency);
+
+  // Payments: deposits and payments while there is something left to pay
+  // (and the repair is not cancelled); refunds once something was paid.
+  const hasPaid = isPositive(money.netPaid);
+  const canTakePayment =
+    repair.status !== "cancelled" &&
+    (money.balanceDue === null || isPositive(money.balanceDue));
+  const paymentKinds: PaymentKind[] = [
+    ...(canTakePayment ? (["deposit", "payment"] as const) : []),
+    ...(hasPaid ? (["refund"] as const) : []),
+  ];
+
+  // New tracking links are refused 14 days after the repair closed.
+  const closedAt = closed
+    ? (repair.collected_at ??
+      repair.history.find((entry) => entry.to_status === repair.status)
+        ?.created_at ??
+      repair.updated_at)
+    : null;
+  const canCreateTrackingLink = trackingLinkAllowed(closedAt);
 
   return (
     <div className="space-y-6">
@@ -118,6 +155,65 @@ export default async function RepairPage({
                   promisedAt: repair.promised_at ?? "",
                 }}
               />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Payments</CardTitle>
+              <CardDescription>
+                Deposits, payments and refunds in {repair.currency}. The balance
+                is calculated from these records.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-6">
+              <dl className="grid grid-cols-3 gap-3 rounded-lg border bg-background p-3 text-sm">
+                <div className="grid content-start gap-0.5">
+                  <dt className="text-muted-foreground">Estimate</dt>
+                  <dd className="font-medium tabular-nums">
+                    {estimate ?? "Not set"}
+                  </dd>
+                </div>
+                <div className="grid content-start gap-0.5">
+                  <dt className="text-muted-foreground">Paid</dt>
+                  <dd className="font-medium tabular-nums">
+                    {formatMoney(money.netPaid, repair.currency)}
+                  </dd>
+                </div>
+                <div className="grid content-start gap-0.5">
+                  <dt className="text-muted-foreground">Balance due</dt>
+                  <dd className="font-semibold tabular-nums">
+                    {money.balanceDue === null
+                      ? "Set an estimate"
+                      : formatMoney(money.balanceDue, repair.currency)}
+                  </dd>
+                </div>
+              </dl>
+              <RepairPaymentsList
+                payments={money.payments}
+                canVoid={business.role === "owner"}
+              />
+              {paymentKinds.length > 0 ? (
+                <div className="grid gap-3 border-t pt-4">
+                  <h3 className="text-sm font-medium">Record a payment</h3>
+                  {/* Remount when the allowed types change (e.g. fully
+                      paid → refunds only) so the form never holds a type
+                      it no longer offers. */}
+                  <RecordPaymentForm
+                    key={paymentKinds.join(",")}
+                    repairJobId={repair.id}
+                    currency={repair.currency}
+                    kinds={paymentKinds}
+                    balanceDue={money.balanceDue}
+                  />
+                </div>
+              ) : (
+                <p className="border-t pt-4 text-sm text-muted-foreground">
+                  {repair.status === "cancelled"
+                    ? "This repair was cancelled and nothing is left to refund."
+                    : "Nothing is due on this repair."}
+                </p>
+              )}
             </CardContent>
           </Card>
 
@@ -180,8 +276,8 @@ export default async function RepairPage({
             <CardHeader>
               <CardTitle>Notes and customer updates</CardTitle>
               <CardDescription>
-                Internal notes stay with your team. Customer updates will appear
-                on the tracking page once it is available (Phase 5).
+                Internal notes stay with your team. Customer updates appear on
+                the customer&apos;s tracking page.
               </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-6">
@@ -215,8 +311,9 @@ export default async function RepairPage({
             <CardHeader>
               <CardTitle>Photos</CardTitle>
               <CardDescription>
-                Record the device&apos;s condition. Photos are stored privately
-                and only your team can open them.
+                Record the device&apos;s condition. Photos are stored privately.
+                Only photos marked &ldquo;customer can see&rdquo; appear on the
+                tracking page.
               </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-6">
@@ -296,6 +393,23 @@ export default async function RepairPage({
               <RepairStatusControl
                 repairJobId={repair.id}
                 currentStatus={repair.status}
+              />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Customer tracking link</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <TrackingLinkPanel
+                repairJobId={repair.id}
+                reference={repair.reference}
+                businessName={business.name}
+                customerName={repair.customer.full_name}
+                customerPhone={repair.customer.phone}
+                latest={trackingLink}
+                canCreate={canCreateTrackingLink}
               />
             </CardContent>
           </Card>

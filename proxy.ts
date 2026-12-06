@@ -1,9 +1,18 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { clientKey, createRateLimiter } from "@/lib/rate-limit";
 import { updateSession } from "@/lib/supabase/proxy";
 
 /** Paths reachable without signing in. Everything else requires a session. */
 const PUBLIC_PATH_PREFIXES = ["/login", "/signup", "/auth/"];
+
+/**
+ * Customer tracking pages: public, no session handling at all (no cookies
+ * are read or set), rate limited per client IP. See lib/rate-limit.ts for
+ * the limits of in-memory rate limiting.
+ */
+const TRACKING_PREFIX = "/track/";
+const trackingLimiter = createRateLimiter({ limit: 30, windowMs: 60_000 });
 /** Pages a signed-in user has no reason to see. */
 const SIGNED_OUT_ONLY_PATHS = ["/login", "/signup"];
 
@@ -27,8 +36,27 @@ function isPublicPath(pathname: string): boolean {
  * server (lib/auth/session.ts) and PostgreSQL RLS enforces data access.
  */
 export async function proxy(request: NextRequest) {
-  const { response, isSignedIn } = await updateSession(request);
   const { pathname, search } = request.nextUrl;
+
+  if (pathname.startsWith(TRACKING_PREFIX)) {
+    const limit = trackingLimiter(clientKey(request.headers));
+    if (!limit.allowed) {
+      return new NextResponse(
+        "Too many requests. Please wait a minute and try again.",
+        {
+          status: 429,
+          headers: {
+            "Retry-After": String(limit.retryAfterSeconds),
+            "Content-Type": "text/plain; charset=utf-8",
+            "Cache-Control": "no-store",
+          },
+        },
+      );
+    }
+    return NextResponse.next();
+  }
+
+  const { response, isSignedIn } = await updateSession(request);
 
   if (!isSignedIn && !isPublicPath(pathname)) {
     const loginUrl = new URL("/login", request.url);

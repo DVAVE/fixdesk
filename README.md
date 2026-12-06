@@ -4,11 +4,11 @@ Multi-tenant repair-job management and parts-sourcing application for
 independent phone and computer repair businesses (and participating parts
 suppliers) in Zimbabwe.
 
-> **Status: Phase 4 (parts sourcing) complete and approved.** Repair businesses manage customers, devices and repairs
-> (Phase 3) and can now send parts requests to suppliers that stock the part,
-> compare their quotations and accept one. Suppliers maintain their profile
-> and categories, see only requests sent to them, and submit, revise or
-> withdraw quotations. Payments, tracking and reports are still clearly
+> **Status: Phase 5 (tracking and payments) implemented, awaiting approval.**
+> Repair businesses manage customers, devices and repairs (Phase 3), source
+> parts from suppliers (Phase 4), record deposits, payments and refunds with
+> balances calculated from the records, and send customers a private,
+> revocable tracking link (Phase 5). Reports and settings are still clearly
 > marked placeholders.
 
 ---
@@ -104,21 +104,25 @@ Open <http://localhost:3000>. Signed-out visitors are sent to `/login`.
 
 ## Environment variables
 
-| Variable                               | Where            | Purpose                                                                  |
-| -------------------------------------- | ---------------- | ------------------------------------------------------------------------ |
-| `NEXT_PUBLIC_SUPABASE_URL`             | browser + server | Your Supabase project URL                                                |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | browser + server | Supabase **publishable** key (`sb_publishable_...`)                      |
-| `SITE_URL`                             | server only      | Base URL for links in auth emails. Optional in dev, **required in prod** |
-| `SUPABASE_SECRET_KEY`                  | tests only       | Used **only** by `npm run test:rls`. Never in the app, never on Vercel   |
+| Variable                               | Where            | Purpose                                                                                 |
+| -------------------------------------- | ---------------- | --------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`             | browser + server | Your Supabase project URL                                                               |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | browser + server | Supabase **publishable** key (`sb_publishable_...`)                                     |
+| `SITE_URL`                             | server only      | Base URL for auth-email links and tracking links. Optional in dev, **required in prod** |
+| `SUPABASE_SECRET_KEY`                  | server only      | RLS tests, and signing customer photo URLs on the tracking page (optional)              |
 
 Find the keys in Supabase under **Project Settings → API Keys**.
 
 - `.env.local` is git-ignored. Never commit real keys.
 - The publishable key is designed to be public; data protection comes from
   PostgreSQL Row Level Security, not from hiding the key.
-- The secret key **bypasses RLS**. It must never get a `NEXT_PUBLIC_` prefix
-  and is not referenced anywhere under `app/`, `components/`, `features/` or
-  `lib/`.
+- The secret key **bypasses RLS**. It must never get a `NEXT_PUBLIC_` prefix.
+  In the app it is read in exactly one place, `lib/supabase/admin.ts`
+  (`server-only`), and used only to sign short-lived URLs for photos that
+  `get_repair_tracking()` has already approved for the customer. If it is not
+  set, the tracking page works but shows no photos. Set it on the server
+  (e.g. Vercel, as a non-public variable) only if you want photos on the
+  tracking page.
 - `NEXT_PUBLIC_*` values are inlined at **build time**. After changing them,
   restart `npm run dev` or rebuild.
 
@@ -143,8 +147,8 @@ Find the keys in Supabase under **Project Settings → API Keys**.
 There is no local Supabase (no Docker), so `npm run test:rls` runs against the
 **real linked project**. It creates throwaway users named
 `fixdesk-rls-test+…@example.com`, organisations named `RLS Test …` /
-`RLS Repairs …` / `RLS Parts …` (with customers, repairs, test photos, parts
-requests and quotations), and deletes them all afterwards (it reports an error if cleanup fails). Before the pilot,
+`RLS Repairs …` / `RLS Parts …` / `RLS Payments …` (with customers, repairs,
+test photos, parts requests, quotations, payments and tracking links), and deletes them all afterwards (it reports an error if cleanup fails). Before the pilot,
 use a **separate development Supabase project** for this.
 
 ## How repair management works (Phase 3)
@@ -164,7 +168,7 @@ use a **separate development Supabase project** for this.
   changed it first), records history and writes an audit log. Collected and
   cancelled repairs are read-only.
 - **Notes** are append-only and marked _internal_ or _customer update_
-  (customer updates will appear on the Phase 5 tracking page).
+  (customer updates appear on the tracking page).
 - **Photos** are resized in the browser (max 2048 px JPEG), checked on the
   server by their actual bytes (JPEG/PNG/WebP only, max 4 MB), and stored in
   the private `repair-attachments` bucket under `<business>/<repair>/`.
@@ -210,6 +214,54 @@ use a **separate development Supabase project** for this.
 - All state changes lock the request row, check its state and write an audit
   log (`parts_request.*`, `supplier_quote.*`).
 
+## How payments work (Phase 5)
+
+- **Recording** (Payments card on a repair): deposit, payment or refund;
+  amount; method (cash, EcoCash, OneMoney, InnBucks, ZIPIT, card, bank
+  transfer, other); optional transaction reference and staff-only notes.
+  Payments are always in the repair's currency.
+- **Balances** are never stored: the `repair_balances` view calculates paid
+  (deposits + payments − refunds) and balance due (estimate − paid) from the
+  payment records. Without an estimate, payments are accepted and the balance
+  shows as unknown.
+- **Consistency rules** (enforced by `record_payment` / `void_payment` with
+  the repair row locked, so concurrent entries are checked one at a time):
+  paid can never exceed the estimate; a refund can never exceed what was
+  paid; cancelled repairs accept refunds only; the same transaction reference
+  cannot be recorded twice for a method; a resubmitted form (same payment
+  key) records once. A repair's currency is locked once it has payments, and
+  its estimate cannot drop below the amount paid.
+- **Corrections**: payments are never edited or deleted. The owner can
+  **void** one with a reason; it stays in the list, struck through, and stops
+  counting. Staff can record but not void. Every record and void is
+  audit-logged (`payment.recorded`, `payment.voided`).
+- **`/payments`** lists all payments with search (repair, customer,
+  transaction reference) and filters (type, method, include voided).
+
+## How customer tracking works (Phase 5)
+
+- On a repair, **Create tracking link** generates 32 random bytes in the
+  database (`create_tracking_link`) and stores only their **SHA-256 hash**.
+  The link (`/track/<43-character token>`) is shown **once**, with Copy and
+  **Send on WhatsApp** (pre-filled message to the customer). If it is lost,
+  create a new link; the old one stops working (one active link per repair).
+- **Turn off** revokes a link immediately. Links also expire 90 days after
+  creation, or 14 days after the repair is collected or cancelled.
+- The **public page** needs no account. It calls `get_repair_tracking`, the
+  only function signed-out visitors may use, which returns customer-safe
+  fields only: shop name and contact, reference, device, reported problem,
+  status and history (no staff notes or names), customer updates, photos
+  marked "customer can see", estimate, payments (type, method, amount, date)
+  and balance. It never returns the customer's details, serial number,
+  diagnosis, intake condition, internal notes/photos, payment references or
+  notes. Revoked and expired links show only the shop's contact details.
+- Protection: the token is unguessable (256-bit); `/track/*` responses send
+  `Referrer-Policy: no-referrer` (the token never leaks to WhatsApp, phone or
+  photo hosts), `X-Robots-Tag: noindex` and `Cache-Control: no-store`; no
+  cookies are read or set there; each server instance allows 30 tracking
+  requests per minute per IP (best effort, in memory; platform rate limits
+  are planned for Phase 7). The shop sees how often a link was opened.
+
 ## How authentication and tenancy work
 
 ```
@@ -249,13 +301,17 @@ fixdesk/
 │  │  ├─ repairs/, customers/, devices/        Repair management (Phase 3)
 │  │  ├─ parts-requests/                       Parts requests and quotations (Phase 4)
 │  │  ├─ supplier/requests, quotations, profile  Supplier portal (Phase 4)
-│  │  └─ payments/, reports/, settings/        Placeholders ("Not built yet")
+│  │  ├─ payments/                             Payments list (Phase 5)
+│  │  └─ reports/, settings/                   Placeholders ("Not built yet")
+│  ├─ track/[token]/           Public customer tracking page (Phase 5)
 │  ├─ layout.tsx, not-found.tsx, globals.css   ("/" redirect is in next.config.ts)
 ├─ features/
 │  ├─ auth/, onboarding/       Sign-in, sign-up, organisation registration
 │  ├─ customers/, devices/, repairs/   Repair management
 │  ├─ parts/                   Parts requests: schemas, queries, actions, quote comparison
-│  └─ suppliers/               Supplier portal: profile, quotations
+│  ├─ suppliers/               Supplier portal: profile, quotations
+│  ├─ payments/                Payments: record, void, list, balances
+│  └─ tracking/                Tracking links and the public tracking view
 ├─ components/
 │  ├─ ui/                      shadcn/ui primitives
 │  ├─ forms/                   TextField, FormAlert
@@ -264,9 +320,10 @@ fixdesk/
 ├─ config/                     navigation.ts (nav + audiences), site.ts
 ├─ lib/
 │  ├─ auth/                    session.ts (DAL), nav-access.ts, redirect.ts, types.ts
-│  ├─ supabase/                client.ts, server.ts, proxy.ts, errors.ts
+│  ├─ supabase/                client.ts, server.ts, proxy.ts, errors.ts,
+│  │                           public.ts (anon, cookie-less), admin.ts (photo signing only)
 │  ├─ validation/phone.ts      Zimbabwe-aware phone normalisation (E.164)
-│  └─ env.ts, site-url.ts, action-result.ts, utils.ts
+│  └─ env.ts, site-url.ts, rate-limit.ts, action-result.ts, utils.ts
 ├─ supabase/
 │  ├─ config.toml              Supabase CLI config
 │  └─ migrations/              Version-controlled SQL migrations
@@ -326,9 +383,17 @@ fixdesk/
   (foreign key to `parts_request_recipients`), and RLS shows each supplier
   only its own quotations. Businesses and suppliers see each other's contact
   details only once a request connects them.
-- Not yet implemented: password reset, team invitations, rate limiting beyond
-  Supabase Auth's built-in limits, cleanup of photo files whose database
-  record failed to be removed (logged when it happens; rare).
+- Payments and tracking links have no direct write grants; the token hash
+  column is not readable through the API at all. Signed-out visitors can call
+  exactly one function (`get_repair_tracking`); the Supabase security advisor
+  lists it as an anon-callable SECURITY DEFINER function, which is
+  intentional.
+- Not yet implemented: password reset, team invitations, platform-level rate
+  limiting (only Supabase Auth's limits and the in-memory `/track` limit
+  today; note `get_repair_tracking` can also be called directly through the
+  Supabase API, where only the token's unguessability protects it), cleanup
+  of photo files whose database record failed to be removed (logged when it
+  happens; rare).
 
 ## Roadmap
 
@@ -336,6 +401,6 @@ fixdesk/
 2. **Authentication and tenancy** (done)
 3. **Repair management** (done)
 4. **Parts sourcing** (done)
-5. Tracking and payments: secure tracking links, deposits, balances
+5. **Tracking and payments** (implemented, awaiting approval)
 6. Reporting and quality: real dashboard statistics, settings, RLS review
 7. Deployment: Vercel + production Supabase, pilot release

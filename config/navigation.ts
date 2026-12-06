@@ -141,7 +141,7 @@ export const navSections: readonly NavSection[] = [
         title: "Payments",
         href: "/payments",
         icon: Wallet,
-        status: "planned",
+        status: "available",
         phase: PHASES.payments,
         summary: "Record deposits and payments against repair jobs.",
         plannedCapabilities: [
