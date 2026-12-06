@@ -300,7 +300,9 @@ export function PartsRequestForm({
               />
               <p className="text-muted-foreground">
                 No suppliers list this category yet, so the request cannot be
-                sent. Try a broader category such as &ldquo;Other parts&rdquo;.
+                sent. Suppliers choose their categories in their supplier
+                profile. Try another category, such as &ldquo;Other
+                parts&rdquo;.
               </p>
             </div>
           ) : (
@@ -325,13 +327,28 @@ export function PartsRequestForm({
         </CardContent>
       </Card>
 
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button asChild variant="outline">
-          <Link href={cancelHref}>Cancel</Link>
-        </Button>
-        <Button type="submit" disabled={isSubmitting || noSuppliers}>
-          {isSubmitting ? "Sending…" : "Send request"}
-        </Button>
+      <div className="grid gap-2">
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button asChild variant="outline">
+            <Link href={cancelHref}>Cancel</Link>
+          </Button>
+          <Button
+            type="submit"
+            disabled={isSubmitting || noSuppliers}
+            aria-describedby={noSuppliers ? "send-blocked-reason" : undefined}
+          >
+            {isSubmitting ? "Sending…" : "Send request"}
+          </Button>
+        </div>
+        {/* Say why the button is disabled right next to it. */}
+        {noSuppliers ? (
+          <p
+            id="send-blocked-reason"
+            className="text-sm text-muted-foreground sm:text-right"
+          >
+            Can&apos;t send yet: no supplier stocks the chosen category.
+          </p>
+        ) : null}
       </div>
     </form>
   );

@@ -4,8 +4,7 @@ Multi-tenant repair-job management and parts-sourcing application for
 independent phone and computer repair businesses (and participating parts
 suppliers) in Zimbabwe.
 
-> **Status: Phase 4 (parts sourcing) implemented and tested; awaiting owner
-> approval.** Repair businesses manage customers, devices and repairs
+> **Status: Phase 4 (parts sourcing) complete and approved.** Repair businesses manage customers, devices and repairs
 > (Phase 3) and can now send parts requests to suppliers that stock the part,
 > compare their quotations and accept one. Suppliers maintain their profile
 > and categories, see only requests sent to them, and submit, revise or
@@ -336,7 +335,7 @@ fixdesk/
 1. **Project foundation** (done)
 2. **Authentication and tenancy** (done)
 3. **Repair management** (done)
-4. **Parts sourcing** (implemented and tested; awaiting approval)
+4. **Parts sourcing** (done)
 5. Tracking and payments: secure tracking links, deposits, balances
 6. Reporting and quality: real dashboard statistics, settings, RLS review
 7. Deployment: Vercel + production Supabase, pilot release
