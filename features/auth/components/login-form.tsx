@@ -26,6 +26,10 @@ const NETWORK_ERROR_MESSAGE =
 export function LoginForm() {
   const searchParams = useSearchParams();
   const linkError = searchParams.get("error");
+  const next = searchParams.get("next");
+  const signUpHref = next
+    ? `/signup?next=${encodeURIComponent(next)}`
+    : "/signup";
   const [formError, setFormError] = useState<string | null>(
     linkError ? (LINK_ERROR_MESSAGES[linkError] ?? null) : null,
   );
@@ -39,7 +43,7 @@ export function LoginForm() {
     defaultValues: {
       email: "",
       password: "",
-      next: searchParams.get("next") ?? undefined,
+      next: next ?? undefined,
     },
   });
   const { errors, isSubmitting } = form.formState;
@@ -84,7 +88,7 @@ export function LoginForm() {
       <p className="text-center text-sm text-muted-foreground">
         New to FixDesk?{" "}
         <Link
-          href="/signup"
+          href={signUpHref}
           className="font-medium text-primary hover:underline"
         >
           Create an account

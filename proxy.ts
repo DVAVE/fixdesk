@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { safeRedirectPath } from "@/lib/auth/redirect";
 import { clientKey, createRateLimiter } from "@/lib/rate-limit";
 import { updateSession } from "@/lib/supabase/proxy";
 
@@ -65,10 +66,8 @@ export async function proxy(request: NextRequest) {
   }
 
   if (isSignedIn && SIGNED_OUT_ONLY_PATHS.includes(pathname)) {
-    return redirectPreservingCookies(
-      new URL("/dashboard", request.url),
-      response,
-    );
+    const next = safeRedirectPath(request.nextUrl.searchParams.get("next"));
+    return redirectPreservingCookies(new URL(next, request.url), response);
   }
 
   return response;

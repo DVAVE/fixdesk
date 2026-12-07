@@ -7,7 +7,11 @@ import { createPublicClient } from "@/lib/supabase/public";
 import { createClient } from "@/lib/supabase/server";
 
 import { isTrackingToken } from "./constants";
-import { type TrackingOk, trackingResponseSchema } from "./schemas";
+import {
+  type CustomerRepairViewData,
+  type TrackingOk,
+  trackingResponseSchema,
+} from "./schemas";
 
 /** Signed photo URLs on the public page are short-lived. */
 const PUBLIC_PHOTO_URL_SECONDS = 10 * 60;
@@ -23,10 +27,15 @@ export type TrackingPhoto = {
   url: string;
 };
 
+/** A customer-safe repair view with photos signed for display. */
+export type CustomerRepairView = Omit<CustomerRepairViewData, "photos"> & {
+  photos: TrackingPhoto[];
+};
+
 export type TrackingView =
   | { state: "not_found" }
   | { state: "revoked" | "expired"; business: TrackingOk["business"] }
-  | (Omit<TrackingOk, "photos"> & { photos: TrackingPhoto[] });
+  | (CustomerRepairView & { state: "ok"; expires_at: string });
 
 /**
  * Data for the public tracking page. The token is checked by the database
@@ -51,17 +60,18 @@ export async function getTrackingView(token: string): Promise<TrackingView> {
 
   return {
     ...parsed.data,
-    photos: await signPublicPhotos(parsed.data.photos),
+    photos: await signCustomerPhotos(parsed.data.photos),
   };
 }
 
 /**
- * Signs the customer-visible photos returned by get_repair_tracking().
- * Needs SUPABASE_SECRET_KEY on the server (see lib/supabase/admin.ts);
- * without it, or if signing fails, the page shows no photos.
+ * Signs the customer-visible photos of a repair_customer_view() result
+ * (customers have no Storage access of their own). Needs
+ * SUPABASE_SECRET_KEY on the server (see lib/supabase/admin.ts); without
+ * it, or if signing fails, no photos are shown.
  */
-async function signPublicPhotos(
-  photos: TrackingOk["photos"],
+export async function signCustomerPhotos(
+  photos: CustomerRepairViewData["photos"],
 ): Promise<TrackingPhoto[]> {
   const valid = photos.filter((photo) =>
     PHOTO_PATH_PATTERN.test(photo.storage_path),

@@ -1,24 +1,25 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Store, Wrench } from "lucide-react";
+import { Smartphone, Store, Wrench } from "lucide-react";
 import { useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { type z } from "zod";
 
 import { FormAlert } from "@/components/forms/form-alert";
 import { TextField } from "@/components/forms/text-field";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { registerCustomerAccount } from "@/features/my-repairs/actions";
 import { applyServerErrors } from "@/lib/forms/apply-server-errors";
+import { NETWORK_ERROR_MESSAGE } from "@/lib/forms/network-error";
+import { cn } from "@/lib/utils";
 
 import { registerOrganisation } from "../actions";
 import { registerOrganisationSchema } from "../schemas";
 
-const NETWORK_ERROR_MESSAGE =
-  "Could not reach the server. Check your connection and try again.";
+type AccountRole = "repair_business" | "supplier" | "customer";
 
-const KIND_OPTIONS = [
+const ROLE_OPTIONS = [
   {
     value: "repair_business",
     title: "Repair business",
@@ -31,77 +32,52 @@ const KIND_OPTIONS = [
     description: "I supply replacement parts and send quotations.",
     icon: Store,
   },
-] as const;
+  {
+    value: "customer",
+    title: "Customer",
+    description: "I brought a device in for repair and want to follow it.",
+    icon: Smartphone,
+  },
+] as const satisfies readonly {
+  value: AccountRole;
+  title: string;
+  description: string;
+  icon: unknown;
+}[];
 
-export function RegisterOrganisationForm() {
-  const [formError, setFormError] = useState<string | null>(null);
-
-  const form = useForm<
-    z.input<typeof registerOrganisationSchema>,
-    unknown,
-    z.output<typeof registerOrganisationSchema>
-  >({
-    resolver: zodResolver(registerOrganisationSchema),
-    defaultValues: {
-      name: "",
-      phone: "",
-      city: "",
-      address: "",
-      email: "",
-      contactPerson: "",
-    },
-  });
-  const { errors, isSubmitting } = form.formState;
-  const selectedKind = useWatch({ control: form.control, name: "kind" });
-
-  const onSubmit = form.handleSubmit(async (values) => {
-    setFormError(null);
-    try {
-      const result = await registerOrganisation(values);
-      if (result && !result.ok) {
-        setFormError(
-          applyServerErrors(result, form.setError, [
-            "kind",
-            "name",
-            "phone",
-            "city",
-            "address",
-            "email",
-            "contactPerson",
-          ]),
-        );
-      }
-    } catch {
-      setFormError(NETWORK_ERROR_MESSAGE);
-    }
-  });
+/**
+ * Account setup after sign-up: choose one role. Businesses and suppliers
+ * enter their details; customers need nothing more. `next` is where to go
+ * afterwards (e.g. back to "Save to my account" for a tracking link).
+ */
+export function RegisterOrganisationForm({ next }: { next?: string }) {
+  const [role, setRole] = useState<AccountRole | null>(null);
 
   return (
-    <form onSubmit={onSubmit} noValidate className="grid gap-6">
-      <FormAlert message={formError} />
-
+    <div className="grid gap-6">
       <fieldset className="grid gap-2">
         <legend className="mb-2 text-sm font-medium">
           What best describes you?
         </legend>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {KIND_OPTIONS.map((option) => {
-            const checked = selectedKind === option.value;
+        <div className="grid gap-3 sm:grid-cols-3">
+          {ROLE_OPTIONS.map((option) => {
+            const checked = role === option.value;
             return (
               <label
                 key={option.value}
                 className={cn(
-                  "flex cursor-pointer gap-3 rounded-lg border p-4 transition-colors",
+                  "flex cursor-pointer gap-3 rounded-lg border p-4 transition-colors sm:flex-col",
                   "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
                   checked ? "border-primary bg-accent" : "hover:bg-muted",
                 )}
               >
                 <input
                   type="radio"
+                  name="role"
                   value={option.value}
+                  checked={checked}
+                  onChange={() => setRole(option.value)}
                   className="sr-only"
-                  aria-describedby={errors.kind ? "kind-error" : undefined}
-                  {...form.register("kind")}
                 />
                 <option.icon
                   className={cn(
@@ -120,12 +96,106 @@ export function RegisterOrganisationForm() {
             );
           })}
         </div>
-        {errors.kind ? (
-          <p id="kind-error" className="text-sm text-destructive">
-            {errors.kind.message}
-          </p>
-        ) : null}
       </fieldset>
+
+      {role === "customer" ? (
+        <CustomerSetup next={next} />
+      ) : role ? (
+        // Re-mount when switching between business and supplier so each
+        // starts from a clean, correctly typed form.
+        <OrganisationSetup key={role} kind={role} />
+      ) : null}
+    </div>
+  );
+}
+
+function CustomerSetup({ next }: { next?: string }) {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit() {
+    setPending(true);
+    setError(null);
+    try {
+      const result = await registerCustomerAccount(next);
+      // On success the action redirects.
+      if (result && !result.ok) setError(result.message);
+    } catch {
+      setError(NETWORK_ERROR_MESSAGE);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <div className="grid gap-4">
+      <FormAlert message={error} />
+      <p className="text-sm text-muted-foreground">
+        A customer account lets you follow your repairs at any shop that uses
+        FixDesk: live status, updates, photos and payments in one place. Save a
+        repair from the tracking link the shop sends you, or it appears
+        automatically when the shop records your email address.
+      </p>
+      <p className="text-sm text-muted-foreground">
+        A customer account cannot also run a business or supplier on FixDesk.
+      </p>
+      <Button
+        type="button"
+        onClick={() => void submit()}
+        disabled={pending}
+        className="w-full sm:w-auto"
+      >
+        {pending ? "Saving…" : "Create my customer account"}
+      </Button>
+    </div>
+  );
+}
+
+function OrganisationSetup({ kind }: { kind: "repair_business" | "supplier" }) {
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const form = useForm<
+    z.input<typeof registerOrganisationSchema>,
+    unknown,
+    z.output<typeof registerOrganisationSchema>
+  >({
+    resolver: zodResolver(registerOrganisationSchema),
+    defaultValues: {
+      kind,
+      name: "",
+      phone: "",
+      city: "",
+      address: "",
+      email: "",
+      contactPerson: "",
+    },
+  });
+  const { errors, isSubmitting } = form.formState;
+
+  const onSubmit = form.handleSubmit(async (values) => {
+    setFormError(null);
+    try {
+      const result = await registerOrganisation(values);
+      if (result && !result.ok) {
+        setFormError(
+          applyServerErrors(result, form.setError, [
+            "name",
+            "phone",
+            "city",
+            "address",
+            "email",
+            "contactPerson",
+          ]),
+        );
+      }
+    } catch {
+      setFormError(NETWORK_ERROR_MESSAGE);
+    }
+  });
+
+  return (
+    <form onSubmit={onSubmit} noValidate className="grid gap-6">
+      <FormAlert message={formError ?? errors.kind?.message ?? null} />
 
       <div className="grid gap-4">
         <TextField
@@ -169,7 +239,7 @@ export function RegisterOrganisationForm() {
           error={errors.email?.message}
           {...form.register("email")}
         />
-        {selectedKind === "supplier" ? (
+        {kind === "supplier" ? (
           <TextField
             id="contactPerson"
             label="Contact person (optional)"

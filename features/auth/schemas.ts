@@ -22,6 +22,8 @@ export const signUpSchema = z.object({
     .max(72, "Use 72 characters or fewer.")
     .regex(/[A-Za-z]/, "Include at least one letter.")
     .regex(/[0-9]/, "Include at least one number."),
+  /** Where to continue after setup (validated with safeRedirectPath). */
+  next: z.string().max(2048).optional(),
 });
 
 export const loginSchema = z.object({

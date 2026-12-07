@@ -4,12 +4,15 @@ Multi-tenant repair-job management and parts-sourcing application for
 independent phone and computer repair businesses (and participating parts
 suppliers) in Zimbabwe.
 
-> **Status: Phase 5 (tracking and payments) implemented, awaiting approval.**
-> Repair businesses manage customers, devices and repairs (Phase 3), source
-> parts from suppliers (Phase 4), record deposits, payments and refunds with
-> balances calculated from the records, and send customers a private,
-> revocable tracking link (Phase 5). Reports and settings are still clearly
-> marked placeholders.
+> **Status: Phase 5B part 1 (customer accounts and live updates)
+> implemented, awaiting testing.** Repair businesses manage customers,
+> devices and repairs (Phase 3), source parts from suppliers (Phase 4),
+> record deposits, payments and refunds with balances calculated from the
+> records, and send customers a private, revocable tracking link (Phase 5).
+> Customers can now create their own account and follow all their repairs
+> in "My repairs"; tracking pages update themselves (Phase 5B part 1).
+> Still to come in 5B: email on stage change, shop payment settings and
+> Pesepay. Reports and settings are still clearly marked placeholders.
 
 ---
 
@@ -260,7 +263,35 @@ use a **separate development Supabase project** for this.
   photo hosts), `X-Robots-Tag: noindex` and `Cache-Control: no-store`; no
   cookies are read or set there; each server instance allows 30 tracking
   requests per minute per IP (best effort, in memory; platform rate limits
-  are planned for Phase 7). The shop sees how often a link was opened.
+  are planned for Phase 7). The shop sees how often a link was opened
+  (counted per visit: repeat loads within 30 minutes count once).
+- **Live updates**: the tracking page and the My repairs pages re-fetch
+  their data every 15 seconds while the tab is visible
+  (`components/shared/auto-refresh.tsx`), so stage changes appear without
+  reloading.
+
+## How customer accounts work (Phase 5B)
+
+- **One role per account**: during setup (`/onboarding`) a new account
+  chooses Repair business, Parts supplier or **Customer**. The database
+  refuses a second role (`ALREADY_REGISTERED`).
+- A customer sees a repair in **My repairs** (`/my-repairs`) when either:
+  - they **saved** it: "Save to my FixDesk account" on the tracking page →
+    `/my-repairs/add?token=…` → `save_repair_from_link` (only an
+    **active** link works; holding it is the proof). Saved repairs stay
+    after the link expires or is replaced. Signed-out visitors go through
+    log-in / sign-up / setup and come back to the save page (`?next=`); or
+  - the shop recorded the same email address on the customer's details and
+    the account's email is **verified** (matched automatically).
+- Customers have **no table access** to repair data. `list_my_repairs` and
+  `get_my_repair` (security definer) return the same customer-safe view as
+  the public tracking page (`private.repair_customer_view`).
+- The shop sees **Customer accounts following** on the repair page (names
+  only, never emails) and can remove an account that saved the repair
+  (e.g. a link sent to the wrong person: also create a new link). Email
+  matches follow the email on the customer's record.
+- A customer can remove a repair they saved; customers have no dashboard
+  and get 404 on business pages.
 
 ## How authentication and tenancy work
 
@@ -401,6 +432,8 @@ fixdesk/
 2. **Authentication and tenancy** (done)
 3. **Repair management** (done)
 4. **Parts sourcing** (done)
-5. **Tracking and payments** (implemented, awaiting approval)
+5. **Tracking and payments** (done)
+   - 5B: customer accounts + live updates (implemented, awaiting testing);
+     email on stage change, shop payment settings and Pesepay (next)
 6. Reporting and quality: real dashboard statistics, settings, RLS review
 7. Deployment: Vercel + production Supabase, pilot release

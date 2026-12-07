@@ -18,9 +18,11 @@ const businessSchema = z.object({
 const repairStatusSchema = z.enum(Constants.public.Enums.repair_status);
 const timestamp = z.string().min(1);
 
-const okSchema = z.object({
-  state: z.literal("ok"),
-  expires_at: timestamp,
+/**
+ * private.repair_customer_view(): the customer-safe view of one repair,
+ * shared by the public tracking page and customer accounts.
+ */
+export const customerRepairViewSchema = z.object({
   business: businessSchema,
   repair: z.object({
     reference: z.string(),
@@ -60,6 +62,11 @@ const okSchema = z.object({
   ),
 });
 
+const okSchema = customerRepairViewSchema.extend({
+  state: z.literal("ok"),
+  expires_at: timestamp,
+});
+
 export const trackingResponseSchema = z.discriminatedUnion("state", [
   z.object({ state: z.literal("not_found") }),
   z.object({ state: z.literal("revoked"), business: businessSchema }),
@@ -69,4 +76,5 @@ export const trackingResponseSchema = z.discriminatedUnion("state", [
 
 export type TrackingResponse = z.infer<typeof trackingResponseSchema>;
 export type TrackingOk = z.infer<typeof okSchema>;
+export type CustomerRepairViewData = z.infer<typeof customerRepairViewSchema>;
 export type TrackingBusiness = z.infer<typeof businessSchema>;

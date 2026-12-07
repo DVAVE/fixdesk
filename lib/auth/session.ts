@@ -54,9 +54,9 @@ const getOrganisationForUser = cache(
   async (userId: string): Promise<CurrentOrganisation | null> => {
     const supabase = await createClient();
 
-    // RLS limits both queries to memberships of the signed-in user's own
-    // organisations; filtering by user_id narrows it to *their* row.
-    const [businessResult, supplierResult] = await Promise.all([
+    // RLS limits these queries to the signed-in user's own memberships and
+    // customer account; filtering by user_id narrows it to *their* row.
+    const [businessResult, supplierResult, customerResult] = await Promise.all([
       supabase
         .from("business_members")
         .select("role, business:businesses!inner(id, name)")
@@ -69,13 +69,19 @@ const getOrganisationForUser = cache(
         .eq("user_id", userId)
         .limit(1)
         .maybeSingle(),
+      supabase
+        .from("customer_accounts")
+        .select(
+          "user_id, profile:profiles!customer_accounts_user_id_fkey(full_name)",
+        )
+        .eq("user_id", userId)
+        .maybeSingle(),
     ]);
 
-    if (businessResult.error || supplierResult.error) {
-      console.error(
-        "Organisation lookup failed:",
-        businessResult.error?.code ?? supplierResult.error?.code,
-      );
+    const lookupError =
+      businessResult.error ?? supplierResult.error ?? customerResult.error;
+    if (lookupError) {
+      console.error("Organisation lookup failed:", lookupError.code);
       throw new Error("Could not load your organisation.");
     }
 
@@ -91,6 +97,16 @@ const getOrganisationForUser = cache(
     if (supplierResult.data) {
       const { role, supplier } = supplierResult.data;
       return { kind: "supplier", id: supplier.id, name: supplier.name, role };
+    }
+    if (customerResult.data) {
+      // A customer account is a personal account: its "organisation" is
+      // the person, and they own it.
+      return {
+        kind: "customer",
+        id: customerResult.data.user_id,
+        name: customerResult.data.profile?.full_name || "Customer",
+        role: "owner",
+      };
     }
     return null;
   },

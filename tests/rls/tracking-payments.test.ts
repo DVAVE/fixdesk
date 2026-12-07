@@ -296,7 +296,8 @@ describe("tracking links", () => {
       .select("view_count, last_viewed_at")
       .eq("id", link.tracking_link_id)
       .single();
-    expect(data?.view_count).toBeGreaterThanOrEqual(2);
+    // Counted per visit: repeat loads within 30 minutes count once.
+    expect(data?.view_count).toBe(1);
     expect(data?.last_viewed_at).not.toBeNull();
   });
 

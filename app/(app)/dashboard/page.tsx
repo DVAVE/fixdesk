@@ -1,6 +1,7 @@
 import { BarChart3 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -13,13 +14,18 @@ import {
 } from "@/components/ui/card";
 import { navSectionsFor } from "@/config/navigation";
 import { requireNavAccess } from "@/lib/auth/nav-access";
-import { ORGANISATION_KIND_LABELS } from "@/lib/auth/types";
+import { requireOrganisation } from "@/lib/auth/session";
+import { HOME_PATHS, ORGANISATION_KIND_LABELS } from "@/lib/auth/types";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
 const ROLE_LABELS = { owner: "Owner", staff: "Staff" } as const;
 
 export default async function DashboardPage() {
+  // Customers have no dashboard; "/" and post-login redirects land here.
+  const { organisation: current } = await requireOrganisation();
+  if (current.kind === "customer") redirect(HOME_PATHS.customer);
+
   const organisation = await requireNavAccess("/dashboard");
 
   const plannedModules = navSectionsFor(organisation.kind)

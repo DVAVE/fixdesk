@@ -158,6 +158,84 @@ export type Database = {
           },
         ];
       };
+      customer_accounts: {
+        Row: {
+          created_at: string;
+          email_updates: boolean;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          email_updates?: boolean;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          email_updates?: boolean;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "customer_accounts_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      customer_repair_links: {
+        Row: {
+          business_id: string;
+          created_at: string;
+          repair_job_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          business_id: string;
+          created_at?: string;
+          repair_job_id: string;
+          user_id: string;
+        };
+        Update: {
+          business_id?: string;
+          created_at?: string;
+          repair_job_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "customer_repair_links_job_fkey";
+            columns: ["repair_job_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "repair_balances";
+            referencedColumns: ["repair_job_id", "business_id"];
+          },
+          {
+            foreignKeyName: "customer_repair_links_job_fkey";
+            columns: ["repair_job_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "repair_job_list";
+            referencedColumns: ["id", "business_id"];
+          },
+          {
+            foreignKeyName: "customer_repair_links_job_fkey";
+            columns: ["repair_job_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "repair_jobs";
+            referencedColumns: ["id", "business_id"];
+          },
+          {
+            foreignKeyName: "customer_repair_links_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "customer_accounts";
+            referencedColumns: ["user_id"];
+          },
+        ];
+      };
       customers: {
         Row: {
           business_id: string;
@@ -1565,7 +1643,25 @@ export type Database = {
           tracking_token: string;
         }[];
       };
+      get_my_repair: { Args: { p_repair_job_id: string }; Returns: Json };
       get_repair_tracking: { Args: { p_token: string }; Returns: Json };
+      list_my_repairs: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          balance_due: string;
+          business_name: string;
+          currency: Database["public"]["Enums"]["currency_code"];
+          device_brand: string;
+          device_model: string;
+          device_type: Database["public"]["Enums"]["device_type"];
+          linked_via: string;
+          received_at: string;
+          reference: string;
+          repair_job_id: string;
+          status: Database["public"]["Enums"]["repair_status"];
+          updated_at: string;
+        }[];
+      };
       list_parts_suppliers: {
         Args: { p_category_id: string };
         Returns: {
@@ -1573,6 +1669,15 @@ export type Database = {
           delivers_nationwide: boolean;
           name: string;
           supplier_id: string;
+        }[];
+      };
+      list_repair_followers: {
+        Args: { p_repair_job_id: string };
+        Returns: {
+          full_name: string;
+          linked_at: string;
+          linked_via: string;
+          user_id: string;
         }[];
       };
       record_payment: {
@@ -1600,6 +1705,10 @@ export type Database = {
         };
         Returns: string;
       };
+      register_customer_account: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
       register_supplier: {
         Args: {
           p_address?: string;
@@ -1611,10 +1720,19 @@ export type Database = {
         };
         Returns: string;
       };
+      remove_my_repair: {
+        Args: { p_repair_job_id: string };
+        Returns: undefined;
+      };
+      remove_repair_follower: {
+        Args: { p_repair_job_id: string; p_user_id: string };
+        Returns: undefined;
+      };
       revoke_tracking_link: {
         Args: { p_tracking_link_id: string };
         Returns: undefined;
       };
+      save_repair_from_link: { Args: { p_token: string }; Returns: string };
       submit_supplier_quote: {
         Args: {
           p_available_in_days?: number;

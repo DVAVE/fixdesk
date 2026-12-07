@@ -10,7 +10,7 @@ type PostgrestLikeError = { code?: string; message?: string };
 const DATABASE_MESSAGES: Record<string, string> = {
   NOT_AUTHENTICATED: "Your session has expired. Please log in again.",
   ALREADY_REGISTERED:
-    "Your account is already linked to a business or supplier.",
+    "Your account is already set up as a business or supplier. Use a separate account to follow your own repairs.",
   NO_BUSINESS: "Only repair businesses can do this.",
   INVALID_INPUT:
     "Some of the details are not valid. Please check and try again.",
@@ -66,6 +66,11 @@ const DATABASE_MESSAGES: Record<string, string> = {
     "The currency cannot be changed because payments are recorded in it. Void those payments first.",
   ESTIMATE_BELOW_PAID:
     "The estimate cannot be lower than the amount already paid. Record a refund first.",
+  // Customer accounts (Phase 5B)
+  NO_CUSTOMER_ACCOUNT:
+    "Only customer accounts can save repairs. Log in with your personal customer account.",
+  LINK_NOT_ACTIVE:
+    "This tracking link has expired or been turned off. Ask the shop for a new one.",
 };
 
 /** Friendly messages for specific unique constraints (SQLSTATE 23505). */

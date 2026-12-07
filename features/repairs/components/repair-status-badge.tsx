@@ -46,9 +46,12 @@ const STATUS_STYLES: Record<
 
 export function RepairStatusBadge({
   status,
+  label = REPAIR_STATUS_LABELS[status],
   className,
 }: {
   status: RepairStatus;
+  /** Override the staff wording, e.g. with the customer-facing label. */
+  label?: string;
   className?: string;
 }) {
   const { icon: Icon, className: tone } = STATUS_STYLES[status];
@@ -61,7 +64,7 @@ export function RepairStatusBadge({
       )}
     >
       <Icon className="size-3.5" aria-hidden="true" />
-      {REPAIR_STATUS_LABELS[status]}
+      {label}
     </span>
   );
 }

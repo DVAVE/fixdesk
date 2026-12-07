@@ -18,6 +18,8 @@ import {
   DEVICE_TYPE_LABELS,
   deviceDisplayName,
 } from "@/features/devices/constants";
+import { RepairFollowersList } from "@/features/my-repairs/components/repair-followers-list";
+import { listRepairFollowers } from "@/features/my-repairs/queries";
 import { PartsRequestStatusBadge } from "@/features/parts/components/status-badges";
 import { listPartsRequestsForRepair } from "@/features/parts/queries";
 import { RecordPaymentForm } from "@/features/payments/components/record-payment-form";
@@ -78,16 +80,20 @@ export default async function RepairPage({
   // getRepair returns null for IDs that are not UUIDs; the other queries
   // are skipped for them.
   const validId = isUuid(repairId);
-  const [repair, partsRequests, money, trackingLink] = await Promise.all([
-    getRepair(business.id, repairId),
-    validId
-      ? listPartsRequestsForRepair(business.id, repairId)
-      : Promise.resolve([]),
-    validId ? getRepairPayments(business.id, repairId) : Promise.resolve(null),
-    validId
-      ? getLatestTrackingLink(business.id, repairId)
-      : Promise.resolve(null),
-  ]);
+  const [repair, partsRequests, money, trackingLink, followers] =
+    await Promise.all([
+      getRepair(business.id, repairId),
+      validId
+        ? listPartsRequestsForRepair(business.id, repairId)
+        : Promise.resolve([]),
+      validId
+        ? getRepairPayments(business.id, repairId)
+        : Promise.resolve(null),
+      validId
+        ? getLatestTrackingLink(business.id, repairId)
+        : Promise.resolve(null),
+      validId ? listRepairFollowers(repairId) : Promise.resolve([]),
+    ]);
   if (!repair || !money) notFound();
 
   const closed = isRepairClosed(repair.status);
@@ -410,6 +416,21 @@ export default async function RepairPage({
                 customerPhone={repair.customer.phone}
                 latest={trackingLink}
                 canCreate={canCreateTrackingLink}
+              />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Customer accounts following</CardTitle>
+              <CardDescription>
+                FixDesk customer accounts that see this repair in My repairs.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <RepairFollowersList
+                repairJobId={repair.id}
+                followers={followers}
               />
             </CardContent>
           </Card>

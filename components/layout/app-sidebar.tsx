@@ -15,6 +15,7 @@ import {
   SidebarRail,
 } from "@/components/ui/sidebar";
 import {
+  HOME_PATHS,
   ORGANISATION_KIND_LABELS,
   type OrganisationKind,
 } from "@/lib/auth/types";
@@ -36,7 +37,7 @@ export function AppSidebar({
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
-              <Link href="/dashboard">
+              <Link href={HOME_PATHS[kind]}>
                 <span className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
                   <Wrench className="size-4" aria-hidden="true" />
                 </span>

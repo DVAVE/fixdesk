@@ -44,8 +44,24 @@ export type NavItem = {
   plannedCapabilities: readonly string[];
 };
 
-/** Which organisation type a section is for. */
-export type NavAudience = "all" | "repair_business" | "supplier";
+/**
+ * Who a section is for: everyone, businesses and suppliers
+ * ("organisation"), or one account type.
+ */
+export type NavAudience =
+  "all" | "organisation" | "repair_business" | "supplier" | "customer";
+
+type AccountKind = "repair_business" | "supplier" | "customer";
+
+/** Whether an account type may see a section / open its pages. */
+export function audienceIncludes(
+  audience: NavAudience,
+  kind: AccountKind,
+): boolean {
+  if (audience === "all") return true;
+  if (audience === "organisation") return kind !== "customer";
+  return audience === kind;
+}
 
 export type NavSection = {
   label: string;
@@ -65,7 +81,7 @@ const PHASES = {
 export const navSections: readonly NavSection[] = [
   {
     label: "Workspace",
-    audience: "all",
+    audience: "organisation",
     items: [
       {
         title: "Dashboard",
@@ -210,6 +226,25 @@ export const navSections: readonly NavSection[] = [
     ],
   },
   {
+    label: "Customer",
+    audience: "customer",
+    items: [
+      {
+        title: "My repairs",
+        href: "/my-repairs",
+        icon: Smartphone,
+        status: "available",
+        phase: PHASES.payments,
+        summary: "Follow your repairs at every shop that uses FixDesk.",
+        plannedCapabilities: [
+          "See all your repairs in one place",
+          "Live status, updates, photos and payments",
+          "Save a repair from the shop's tracking link",
+        ],
+      },
+    ],
+  },
+  {
     label: "Account",
     audience: "all",
     items: [
@@ -233,11 +268,9 @@ export const navSections: readonly NavSection[] = [
 const allNavItems = navSections.flatMap((section) => section.items);
 
 /** Sections visible to an organisation type. */
-export function navSectionsFor(
-  kind: Exclude<NavAudience, "all">,
-): readonly NavSection[] {
-  return navSections.filter(
-    (section) => section.audience === "all" || section.audience === kind,
+export function navSectionsFor(kind: AccountKind): readonly NavSection[] {
+  return navSections.filter((section) =>
+    audienceIncludes(section.audience, kind),
   );
 }
 

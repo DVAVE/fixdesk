@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { MailCheck } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { type z } from "zod";
@@ -19,6 +20,9 @@ const NETWORK_ERROR_MESSAGE =
   "Could not reach the server. Check your connection and try again.";
 
 export function SignUpForm() {
+  const searchParams = useSearchParams();
+  const next = searchParams.get("next") ?? undefined;
+  const loginHref = next ? `/login?next=${encodeURIComponent(next)}` : "/login";
   const [formError, setFormError] = useState<string | null>(null);
   const [sentToEmail, setSentToEmail] = useState<string | null>(null);
 
@@ -28,7 +32,7 @@ export function SignUpForm() {
     z.output<typeof signUpSchema>
   >({
     resolver: zodResolver(signUpSchema),
-    defaultValues: { fullName: "", email: "", password: "" },
+    defaultValues: { fullName: "", email: "", password: "", next },
   });
   const { errors, isSubmitting } = form.formState;
 
@@ -64,12 +68,12 @@ export function SignUpForm() {
         <p className="text-sm text-muted-foreground">
           If <span className="font-medium text-foreground">{sentToEmail}</span>{" "}
           can be registered, we have sent a confirmation link to it. Open the
-          link to activate your account, then set up your business.
+          link to activate your account, then finish setting it up.
         </p>
         <p className="text-sm text-muted-foreground">
           Already confirmed?{" "}
           <Link
-            href="/login"
+            href={loginHref}
             className="font-medium text-primary hover:underline"
           >
             Log in
@@ -113,7 +117,7 @@ export function SignUpForm() {
       <p className="text-center text-sm text-muted-foreground">
         Already have an account?{" "}
         <Link
-          href="/login"
+          href={loginHref}
           className="font-medium text-primary hover:underline"
         >
           Log in

@@ -2,7 +2,7 @@ import "server-only";
 
 import { notFound } from "next/navigation";
 
-import { getNavAudience } from "@/config/navigation";
+import { audienceIncludes, getNavAudience } from "@/config/navigation";
 import {
   type CurrentOrganisation,
   requireOrganisation,
@@ -21,6 +21,6 @@ export async function requireNavAccess(
 ): Promise<CurrentOrganisation> {
   const { organisation } = await requireOrganisation();
   const audience = getNavAudience(href);
-  if (audience !== "all" && audience !== organisation.kind) notFound();
+  if (!audienceIncludes(audience, organisation.kind)) notFound();
   return organisation;
 }
