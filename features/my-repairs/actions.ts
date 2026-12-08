@@ -66,6 +66,27 @@ export async function saveRepairFromLink(token: string): Promise<ActionResult> {
   redirect(`/my-repairs/${data}`);
 }
 
+/** Turns stage-change emails on or off for the signed-in customer. */
+export async function setEmailUpdates(enabled: boolean): Promise<ActionResult> {
+  const user = await requireUser();
+  if (typeof enabled !== "boolean") return failure("INVALID_INPUT");
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("customer_accounts")
+    .update({ email_updates: enabled })
+    .eq("user_id", user.id)
+    .select("user_id");
+  if (error) {
+    console.error("Updating email setting failed:", error.code);
+    return { ok: false, message: databaseErrorMessage(error) };
+  }
+  if (!data || data.length === 0) return failure("NO_CUSTOMER_ACCOUNT");
+
+  refresh();
+  return { ok: true, data: undefined };
+}
+
 /** Removes a repair the customer saved from a link from their account. */
 export async function removeMyRepair(
   repairJobId: string,

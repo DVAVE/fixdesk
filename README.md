@@ -4,15 +4,20 @@ Multi-tenant repair-job management and parts-sourcing application for
 independent phone and computer repair businesses (and participating parts
 suppliers) in Zimbabwe.
 
-> **Status: Phase 5B part 1 (customer accounts and live updates)
+> **Status: Phase 5B parts 1–3 (customer accounts, live updates, emails)
 > implemented, awaiting testing.** Repair businesses manage customers,
 > devices and repairs (Phase 3), source parts from suppliers (Phase 4),
 > record deposits, payments and refunds with balances calculated from the
 > records, and send customers a private, revocable tracking link (Phase 5).
 > Customers can now create their own account and follow all their repairs
 > in "My repairs"; tracking pages update themselves (Phase 5B part 1).
-> Still to come in 5B: email on stage change, shop payment settings and
-> Pesepay. Reports and settings are still clearly marked placeholders.
+> Customers get an email when a repair changes stage (part 3). Customers can
+> pay from their repair page (Pesepay first, then EcoCash, OneMoney,
+> InnBucks, O'mari or bank transfer plus "I've paid"); shops can require a
+> deposit before work starts, see when customers have read updates, and see
+> a returning customer's previous repairs (parts 4–5, awaiting testing;
+> **Pesepay not yet verified with a real payment**). Reports and settings
+> are still clearly marked placeholders.
 
 ---
 
@@ -107,12 +112,15 @@ Open <http://localhost:3000>. Signed-out visitors are sent to `/login`.
 
 ## Environment variables
 
-| Variable                               | Where            | Purpose                                                                                 |
-| -------------------------------------- | ---------------- | --------------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_SUPABASE_URL`             | browser + server | Your Supabase project URL                                                               |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | browser + server | Supabase **publishable** key (`sb_publishable_...`)                                     |
-| `SITE_URL`                             | server only      | Base URL for auth-email links and tracking links. Optional in dev, **required in prod** |
-| `SUPABASE_SECRET_KEY`                  | server only      | RLS tests, and signing customer photo URLs on the tracking page (optional)              |
+| Variable                               | Where            | Purpose                                                                                     |
+| -------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`             | browser + server | Your Supabase project URL                                                                   |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | browser + server | Supabase **publishable** key (`sb_publishable_...`)                                         |
+| `SITE_URL`                             | server only      | Base URL for auth-email links and tracking links. Optional in dev, **required in prod**     |
+| `SUPABASE_SECRET_KEY`                  | server only      | RLS tests, signing customer photo URLs, delivering queued customer emails                   |
+| `RESEND_API_KEY`                       | server only      | Resend key for stage-change emails. Without it emails stay queued                           |
+| `EMAIL_FROM`                           | server only      | Sender. Default `FixDesk <onboarding@resend.dev>` delivers only to the Resend account owner |
+| `CRON_SECRET`                          | server only      | Protects `/api/cron/deliver-emails` (retries). Empty = endpoint disabled                    |
 
 Find the keys in Supabase under **Project Settings → API Keys**.
 
@@ -121,11 +129,12 @@ Find the keys in Supabase under **Project Settings → API Keys**.
   PostgreSQL Row Level Security, not from hiding the key.
 - The secret key **bypasses RLS**. It must never get a `NEXT_PUBLIC_` prefix.
   In the app it is read in exactly one place, `lib/supabase/admin.ts`
-  (`server-only`), and used only to sign short-lived URLs for photos that
-  `get_repair_tracking()` has already approved for the customer. If it is not
-  set, the tracking page works but shows no photos. Set it on the server
-  (e.g. Vercel, as a non-public variable) only if you want photos on the
-  tracking page.
+  (`server-only`), for two jobs only: signing short-lived URLs for photos the
+  database already approved for the customer, and delivering queued customer
+  emails (`claim_email_notifications` / `finish_email_notification`, which
+  only the service role may execute). Without it the app works, but shows no
+  customer photos and sends no emails. Set it on the server (e.g. Vercel, as
+  a non-public variable).
 - `NEXT_PUBLIC_*` values are inlined at **build time**. After changing them,
   restart `npm run dev` or rebuild.
 
@@ -293,6 +302,63 @@ use a **separate development Supabase project** for this.
 - A customer can remove a repair they saved; customers have no dashboard
   and get 404 on business pages.
 
+## How customer emails work (Phase 5B)
+
+- Every status change (and the first "received" step at intake) queues one
+  email per customer account that follows the repair and has email updates
+  on (`email_notifications`, filled by a database trigger in the same
+  transaction as the change).
+- Right after the change, the app sends that repair's queue through
+  **Resend** (`lib/email`). `/api/cron/deliver-emails` (protected by
+  `CRON_SECRET`) retries anything left over. Temporary failures are retried
+  after 1, 4, 16 and 64 minutes; refusals (e.g. an invalid address) stop at
+  once. After quick successive changes, only the latest stage is emailed.
+- Emails contain only customer-safe details (shop name and phone,
+  reference, device, customer-facing status) and a link to the repair in My
+  repairs. Customers turn emails on or off on the My repairs page.
+- The shop sees the outcome per follower on the repair page.
+- **Without a verified domain**, the Resend test sender delivers only to the
+  address of the Resend account owner. Verify a domain in Resend and set
+  `EMAIL_FROM` before the pilot.
+
+## How customer payments work (Phase 5B)
+
+- **Payment settings** (owner only; staff can view): EcoCash, OneMoney,
+  InnBucks, O'mari and bank-transfer details, and the shop's Pesepay keys.
+  Keys go straight into Supabase Vault (encrypted); only the last four
+  characters of the integration key are ever shown, and only the server
+  (service role) can read them back.
+- **Deposit gate**: on the repair page any member can ask for a deposit (up
+  to the estimate); only the owner can lower or waive it. Until net payments
+  cover it, the database refuses to move the repair from received /
+  diagnosing / awaiting approval to awaiting parts or in repair
+  (`PAYMENT_REQUIRED`). Cancelling is always allowed.
+- **Customer's "Pay for your repair"** (tracking page and My repairs):
+  choose deposit or full balance, then **Pay online now** (Pesepay, shown
+  first when on) or another way (details with copy buttons, the repair
+  reference as payment reference). If Pesepay fails or is off, the other
+  options open automatically.
+- **Pesepay**: the server creates a transaction row, asks Pesepay for a
+  checkout page and sends the customer there. On return (`/pay/<id>`) and on
+  Pesepay's result call (`/api/pesepay/result`) the server asks Pesepay for
+  the status itself, checks amount, currency and reference, and records the
+  payment exactly once (method "Pesepay (online)").
+  **Not yet verified against the live Pesepay API**: Pesepay offers only
+  live keys, so confirm with one small real payment after saving keys. The
+  protocol follows Pesepay's official SDKs and is unit-tested against a
+  simulated Pesepay.
+- **"I've paid"**: the customer sends method, amount and transaction
+  reference (max 3 pending per repair). The shop sees these on the repair
+  page and the Payments page, then **confirms** (records the payment, which
+  can unlock the deposit gate) or **rejects** with a reason the customer
+  sees.
+- **Seen receipts**: when a customer's page has been on screen for two
+  seconds, their unseen customer updates are marked seen; the shop sees
+  "Seen by customer …" or "Not seen yet" under each update.
+- **Returning customers**: every repair is its own ticket. The repair page
+  lists the customer's other repairs, and the New repair form shows them as
+  soon as an existing customer is picked.
+
 ## How authentication and tenancy work
 
 ```
@@ -433,7 +499,9 @@ fixdesk/
 3. **Repair management** (done)
 4. **Parts sourcing** (done)
 5. **Tracking and payments** (done)
-   - 5B: customer accounts + live updates (implemented, awaiting testing);
-     email on stage change, shop payment settings and Pesepay (next)
+   - 5B: customer accounts, live updates, stage-change emails, customer
+     payments (Pesepay + manual + "I've paid"), deposit gate, seen
+     receipts, photo viewer, previous repairs (implemented, awaiting
+     testing; Pesepay needs one small live payment to verify)
 6. Reporting and quality: real dashboard statistics, settings, RLS review
 7. Deployment: Vercel + production Supabase, pilot release

@@ -5,15 +5,33 @@ import { clientKey, createRateLimiter } from "@/lib/rate-limit";
 import { updateSession } from "@/lib/supabase/proxy";
 
 /** Paths reachable without signing in. Everything else requires a session. */
-const PUBLIC_PATH_PREFIXES = ["/login", "/signup", "/auth/"];
+const PUBLIC_PATH_PREFIXES = [
+  "/login",
+  "/signup",
+  "/auth/",
+  // Machine endpoints with their own secret check (no user session).
+  "/api/cron/",
+];
 
 /**
- * Customer tracking pages: public, no session handling at all (no cookies
+ * Public customer and Pesepay routes: no session handling at all (no cookies
  * are read or set), rate limited per client IP. See lib/rate-limit.ts for
  * the limits of in-memory rate limiting.
  */
-const TRACKING_PREFIX = "/track/";
 const trackingLimiter = createRateLimiter({ limit: 30, windowMs: 60_000 });
+/** Pesepay's own servers call this; one IP serves every shop. */
+const pesepayCallbackLimiter = createRateLimiter({
+  limit: 120,
+  windowMs: 60_000,
+});
+const SESSIONLESS_ROUTES = [
+  // Customer tracking pages (the token in the URL is the credential).
+  { prefix: "/track/", limiter: trackingLimiter },
+  // Where Pesepay sends the customer back after paying.
+  { prefix: "/pay/", limiter: trackingLimiter },
+  // Pesepay's result notification (the server re-checks with Pesepay).
+  { prefix: "/api/pesepay/", limiter: pesepayCallbackLimiter },
+];
 /** Pages a signed-in user has no reason to see. */
 const SIGNED_OUT_ONLY_PATHS = ["/login", "/signup"];
 
@@ -39,8 +57,11 @@ function isPublicPath(pathname: string): boolean {
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
-  if (pathname.startsWith(TRACKING_PREFIX)) {
-    const limit = trackingLimiter(clientKey(request.headers));
+  const sessionless = SESSIONLESS_ROUTES.find((route) =>
+    pathname.startsWith(route.prefix),
+  );
+  if (sessionless) {
+    const limit = sessionless.limiter(clientKey(request.headers));
     if (!limit.allowed) {
       return new NextResponse(
         "Too many requests. Please wait a minute and try again.",

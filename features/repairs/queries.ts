@@ -76,6 +76,7 @@ export async function getRepair(businessId: string, repairJobId: string) {
         .select(
           `id, reference, status, reported_fault, intake_condition, diagnosis,
            estimate_amount_text:estimate_amount::text, currency, promised_at,
+           deposit_required_text:deposit_required::text,
            received_at, completed_at, collected_at, updated_at,
            customer:customers!repair_jobs_customer_fkey(id, full_name, phone, email),
            device:devices!repair_jobs_device_fkey(id, device_type, brand, model, serial_number, colour)`,
@@ -94,7 +95,7 @@ export async function getRepair(businessId: string, repairJobId: string) {
       supabase
         .from("repair_notes")
         .select(
-          "id, visibility, body, created_at, author:profiles!repair_notes_author_id_fkey(full_name)",
+          "id, visibility, body, created_at, seen_by_customer_at, author:profiles!repair_notes_author_id_fkey(full_name)",
         )
         .eq("business_id", businessId)
         .eq("repair_job_id", repairJobId)
@@ -148,3 +149,34 @@ export async function getRepair(businessId: string, repairJobId: string) {
 }
 
 export type RepairDetail = NonNullable<Awaited<ReturnType<typeof getRepair>>>;
+
+/**
+ * A customer's repairs at this business, newest first: the "Previous
+ * repairs" history on a repair page and on the New repair form. Each repair
+ * is its own ticket with its own page.
+ */
+export async function listCustomerRepairs(
+  businessId: string,
+  customerId: string,
+  { excludeId, limit = 20 }: { excludeId?: string; limit?: number } = {},
+) {
+  if (!uuidSchema.safeParse(customerId).success) return [];
+  const supabase = await createClient();
+  let query = supabase
+    .from("repair_job_list")
+    .select(
+      "id, reference, status, reported_fault, received_at, device_type, device_brand, device_model",
+    )
+    .eq("business_id", businessId)
+    .eq("customer_id", customerId);
+  if (excludeId) query = query.neq("id", excludeId);
+  const { data, error } = await query
+    .order("received_at", { ascending: false })
+    .limit(limit);
+  assertQueryOk("customer repairs", error);
+  return data ?? [];
+}
+
+export type CustomerRepairRow = Awaited<
+  ReturnType<typeof listCustomerRepairs>
+>[number];

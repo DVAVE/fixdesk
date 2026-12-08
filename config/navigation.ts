@@ -1,6 +1,7 @@
 import {
   BarChart3,
   ClipboardList,
+  CreditCard,
   FileText,
   LayoutDashboard,
   Package,
@@ -164,6 +165,18 @@ export const navSections: readonly NavSection[] = [
           "Record deposits and subsequent payments",
           "Calculate outstanding balances from payment records",
           "Prevent duplicate or inconsistent payment entries",
+        ],
+      },
+      {
+        title: "Payment settings",
+        href: "/payment-settings",
+        icon: CreditCard,
+        status: "available",
+        phase: PHASES.payments,
+        summary: "How customers can pay you: Pesepay and manual options.",
+        plannedCapabilities: [
+          "Pesepay online payments (keys stored encrypted)",
+          "EcoCash, OneMoney, InnBucks, O'mari and bank details for customers",
         ],
       },
       {

@@ -52,6 +52,38 @@ export async function getRepairPayments(
 export type RepairPayments = Awaited<ReturnType<typeof getRepairPayments>>;
 export type RepairPayment = RepairPayments["payments"][number];
 
+/**
+ * Customers' "I've paid" notices. For one repair (all statuses, newest
+ * first) or, without a repair, the business's pending ones (oldest first,
+ * so the longest-waiting customer is checked first).
+ */
+export async function listPaymentNotices(
+  businessId: string,
+  { repairJobId, limit = 50 }: { repairJobId?: string; limit?: number } = {},
+) {
+  const supabase = await createClient();
+  let query = supabase
+    .from("payment_notices")
+    .select(
+      `id, repair_job_id, method, amount_text:amount::text, currency, reference,
+       note, status, review_note, created_at, reviewed_at,
+       repair:repair_jobs!payment_notices_job_fkey(reference)`,
+    )
+    .eq("business_id", businessId);
+  query = repairJobId
+    ? query.eq("repair_job_id", repairJobId)
+    : query.eq("status", "pending");
+  const { data, error } = await query
+    .order("created_at", { ascending: !repairJobId })
+    .limit(limit);
+  assertQueryOk("payment notices", error);
+  return data ?? [];
+}
+
+export type PaymentNoticeRow = Awaited<
+  ReturnType<typeof listPaymentNotices>
+>[number];
+
 export type PaymentKindFilter = PaymentKind | "all";
 export type PaymentMethodFilter = PaymentMethod | "all";
 

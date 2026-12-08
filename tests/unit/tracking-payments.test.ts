@@ -158,6 +158,29 @@ describe("tracking response", () => {
         collected_at: null,
       },
       balance: { net_paid: "30.00", balance_due: "50.00" },
+      deposit: { required: "30.00", outstanding: null },
+      payment_options: {
+        pesepay: true,
+        methods: [
+          {
+            method: "ecocash",
+            account_name: "Phone Clinic",
+            account_number: "0771234567",
+            bank_name: null,
+            branch: null,
+            instructions: null,
+          },
+        ],
+      },
+      payment_notices: [
+        {
+          method: "ecocash",
+          amount: "30.00",
+          status: "confirmed",
+          review_note: null,
+          created_at: "2026-12-06T08:04:00+00:00",
+        },
+      ],
       payments: [
         {
           kind: "deposit",

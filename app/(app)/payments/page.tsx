@@ -17,7 +17,9 @@ import {
   PAYMENT_METHOD_LABELS,
   PAYMENT_METHODS,
 } from "@/features/payments/constants";
+import { PaymentNoticesList } from "@/features/payments/components/payment-notices-list";
 import {
+  listPaymentNotices,
   listPayments,
   type PaymentKindFilter,
   type PaymentMethodFilter,
@@ -42,14 +44,17 @@ export default async function PaymentsPage({
   const includeVoided = firstParam(params.voided) === "include";
   const page = parsePage(params.page);
 
-  const { rows, total } = await listPayments({
-    businessId: business.id,
-    search,
-    kind,
-    method,
-    includeVoided,
-    page,
-  });
+  const [{ rows, total }, pendingNotices] = await Promise.all([
+    listPayments({
+      businessId: business.id,
+      search,
+      kind,
+      method,
+      includeVoided,
+      page,
+    }),
+    listPaymentNotices(business.id),
+  ]);
 
   const filtered =
     Boolean(search) || kind !== "all" || method !== "all" || includeVoided;
@@ -60,6 +65,24 @@ export default async function PaymentsPage({
         title="Payments"
         description="Deposits, payments and refunds recorded against repairs. Record new payments on the repair's page."
       />
+
+      {pendingNotices.length > 0 ? (
+        <section
+          aria-labelledby="notices-heading"
+          className="grid gap-3 rounded-xl border border-warning/40 bg-warning/5 p-4"
+        >
+          <div>
+            <h2 id="notices-heading" className="font-semibold">
+              Customers say they paid ({pendingNotices.length})
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Check your EcoCash, bank or other statement for each reference,
+              then confirm it (this records the payment) or reject it.
+            </p>
+          </div>
+          <PaymentNoticesList notices={pendingNotices} showRepair />
+        </section>
+      ) : null}
 
       <ListSearch
         action="/payments"

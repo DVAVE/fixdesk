@@ -11,7 +11,13 @@ import { moneyForDatabase } from "@/lib/money";
 import { databaseErrorMessage } from "@/lib/supabase/errors";
 import { createClient } from "@/lib/supabase/server";
 
-import { recordPaymentSchema, voidPaymentSchema } from "./schemas";
+import {
+  confirmNoticeSchema,
+  recordPaymentSchema,
+  rejectNoticeSchema,
+  setDepositSchema,
+  voidPaymentSchema,
+} from "./schemas";
 
 const notBusiness = (): ActionResult<never> => ({
   ok: false,
@@ -76,6 +82,115 @@ export async function recordPayment(
 
   refresh();
   return { ok: true, data: { alreadyRecorded: data.already_existed } };
+}
+
+/**
+ * Sets the deposit the customer must pay before work starts. Any member can
+ * set or raise it; lowering or waiving it (blank / 0) needs the owner.
+ */
+export async function setRepairDeposit(input: unknown): Promise<ActionResult> {
+  const context = await getBusinessContext();
+  if (!context) return notBusiness();
+
+  const parsed = setDepositSchema.safeParse(input);
+  if (!parsed.success) return validationFailure(parsed.error);
+  const { repairJobId, amount } = parsed.data;
+  const waive = !amount || !/[1-9]/.test(amount);
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_repair_deposit", {
+    p_repair_job_id: repairJobId,
+    // null waives the deposit (the generated type does not show nullability).
+    p_amount: (waive ? null : moneyForDatabase(amount)) as number,
+  });
+  if (error) {
+    console.error("Setting deposit failed:", error.code, error.message);
+    const message = databaseErrorMessage(error);
+    if (error.message === "DEPOSIT_LOCKED") refresh();
+    if (
+      error.message === "DEPOSIT_ABOVE_ESTIMATE" ||
+      error.message === "DEPOSIT_NEEDS_ESTIMATE" ||
+      error.message === "NOT_OWNER"
+    ) {
+      return { ok: false, message, fieldErrors: { amount: [message] } };
+    }
+    return { ok: false, message };
+  }
+  refresh();
+  return { ok: true, data: undefined };
+}
+
+/**
+ * Confirms a customer's "I've paid" notice: records the payment (same
+ * checks as recording it by hand) and tells the customer it was received.
+ */
+export async function confirmPaymentNotice(
+  input: unknown,
+): Promise<ActionResult> {
+  const context = await getBusinessContext();
+  if (!context) return notBusiness();
+
+  const parsed = confirmNoticeSchema.safeParse(input);
+  if (!parsed.success) return validationFailure(parsed.error);
+  const { noticeId, amount } = parsed.data;
+  if (amount !== undefined && !/[1-9]/.test(amount)) {
+    const message = "The amount must be above zero.";
+    return { ok: false, message, fieldErrors: { amount: [message] } };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("confirm_payment_notice", {
+    p_notice_id: noticeId,
+    p_amount: amount === undefined ? undefined : moneyForDatabase(amount),
+  });
+  if (error) {
+    console.error(
+      "Confirming payment notice failed:",
+      error.code,
+      error.message,
+    );
+    if (
+      STALE_STATE_ERRORS.has(error.message) ||
+      error.message === "NOTICE_NOT_PENDING"
+    ) {
+      refresh();
+    }
+    const message = databaseErrorMessage(error);
+    if (error.message === "PAYMENT_EXCEEDS_BALANCE") {
+      return { ok: false, message, fieldErrors: { amount: [message] } };
+    }
+    return { ok: false, message };
+  }
+  refresh();
+  return { ok: true, data: undefined };
+}
+
+/** Rejects a notice the shop could not match to a payment received. */
+export async function rejectPaymentNotice(
+  input: unknown,
+): Promise<ActionResult> {
+  const context = await getBusinessContext();
+  if (!context) return notBusiness();
+
+  const parsed = rejectNoticeSchema.safeParse(input);
+  if (!parsed.success) return validationFailure(parsed.error);
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("reject_payment_notice", {
+    p_notice_id: parsed.data.noticeId,
+    p_reason: parsed.data.reason,
+  });
+  if (error) {
+    console.error(
+      "Rejecting payment notice failed:",
+      error.code,
+      error.message,
+    );
+    if (error.message === "NOTICE_NOT_PENDING") refresh();
+    return { ok: false, message: databaseErrorMessage(error) };
+  }
+  refresh();
+  return { ok: true, data: undefined };
 }
 
 /** Voids a payment (owners only). The record stays, marked void. */

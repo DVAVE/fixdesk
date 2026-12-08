@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { requiredPositiveMoneySchema } from "@/lib/money";
+import { optionalMoneySchema, requiredPositiveMoneySchema } from "@/lib/money";
 import {
   optionalText,
   requiredText,
@@ -13,7 +13,8 @@ import {
   MAX_VOID_REASON_LENGTH,
   MIN_VOID_REASON_LENGTH,
   PAYMENT_KINDS,
-  PAYMENT_METHODS,
+  MANUAL_PAYMENT_METHODS,
+  type ManualPaymentMethod,
 } from "./constants";
 
 export const recordPaymentSchema = z.object({
@@ -21,7 +22,12 @@ export const recordPaymentSchema = z.object({
   /** Generated per form submission; resubmits record the payment once. */
   paymentKey: uuidSchema,
   kind: z.enum(PAYMENT_KINDS, { error: "Choose what this is." }),
-  method: z.enum(PAYMENT_METHODS, { error: "Choose how it was paid." }),
+  method: z.enum(
+    MANUAL_PAYMENT_METHODS as [ManualPaymentMethod, ...ManualPaymentMethod[]],
+    {
+      error: "Choose how it was paid.",
+    },
+  ),
   amount: requiredPositiveMoneySchema,
   reference: optionalText(MAX_PAYMENT_REFERENCE_LENGTH),
   notes: optionalText(MAX_PAYMENT_NOTES_LENGTH),
@@ -48,3 +54,24 @@ export const voidPaymentSchema = z.object({
 });
 
 export type VoidPaymentInput = z.input<typeof voidPaymentSchema>;
+
+/** Deposit needed before work starts. Blank amount = waive (owners). */
+export const setDepositSchema = z.object({
+  repairJobId: uuidSchema,
+  amount: optionalMoneySchema,
+});
+export type SetDepositInput = z.input<typeof setDepositSchema>;
+export type SetDepositValues = z.output<typeof setDepositSchema>;
+
+export const confirmNoticeSchema = z.object({
+  noticeId: uuidSchema,
+  /** The amount actually received, when it differs from the notice. */
+  amount: optionalMoneySchema,
+});
+export type ConfirmNoticeInput = z.input<typeof confirmNoticeSchema>;
+
+export const rejectNoticeSchema = z.object({
+  noticeId: uuidSchema,
+  reason: requiredText("Tell the customer why", { min: 3, max: 300 }),
+});
+export type RejectNoticeInput = z.input<typeof rejectNoticeSchema>;

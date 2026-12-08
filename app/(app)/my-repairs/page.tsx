@@ -6,7 +6,11 @@ import { AutoRefresh } from "@/components/shared/auto-refresh";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { deviceDisplayName } from "@/features/devices/constants";
-import { listMyRepairs } from "@/features/my-repairs/queries";
+import { EmailUpdatesCard } from "@/features/my-repairs/components/email-updates-card";
+import {
+  getEmailUpdatesSetting,
+  listMyRepairs,
+} from "@/features/my-repairs/queries";
 import { LINKED_VIA_LABELS } from "@/features/my-repairs/schemas";
 import { RepairStatusBadge } from "@/features/repairs/components/repair-status-badge";
 import { isRepairClosed } from "@/features/repairs/status";
@@ -24,7 +28,11 @@ const isPositive = (amount: string | null) =>
 
 export default async function MyRepairsPage() {
   await requireNavAccess("/my-repairs");
-  const [user, repairs] = await Promise.all([requireUser(), listMyRepairs()]);
+  const user = await requireUser();
+  const [repairs, emailUpdates] = await Promise.all([
+    listMyRepairs(),
+    getEmailUpdatesSetting(user.id),
+  ]);
 
   const open = repairs.filter((repair) => !isRepairClosed(repair.status));
   const closed = repairs.filter((repair) => isRepairClosed(repair.status));
@@ -48,6 +56,8 @@ export default async function MyRepairsPage() {
           <RepairGroup title="Finished" repairs={closed} />
         </>
       )}
+
+      <EmailUpdatesCard enabled={emailUpdates} email={user.email} />
 
       <AutoRefresh />
     </div>

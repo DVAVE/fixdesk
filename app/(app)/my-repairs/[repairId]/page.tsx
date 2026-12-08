@@ -27,7 +27,10 @@ export default async function MyRepairPage({
   return (
     <div className="mx-auto grid w-full max-w-xl gap-4">
       <BackLink href="/my-repairs" label="My repairs" />
-      <RepairStatusView view={repair} />
+      <RepairStatusView
+        view={repair}
+        target={{ via: "account", repairJobId: repairId }}
+      />
       <AutoRefresh />
       <p className="text-center text-xs text-muted-foreground">
         {repair.linked_via === "saved"

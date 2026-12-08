@@ -1,10 +1,11 @@
-import { Eye, ImageOff, Lock, Package } from "lucide-react";
+import { Check, CheckCheck, Eye, Lock, Package, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { BackLink } from "@/components/shared/back-link";
 import { PageHeader } from "@/components/shared/page-header";
+import { PhotoGallery } from "@/components/shared/photo-gallery";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,22 +20,32 @@ import {
   deviceDisplayName,
 } from "@/features/devices/constants";
 import { RepairFollowersList } from "@/features/my-repairs/components/repair-followers-list";
-import { listRepairFollowers } from "@/features/my-repairs/queries";
+import {
+  listFollowerEmailStatus,
+  listRepairFollowers,
+} from "@/features/my-repairs/queries";
 import { PartsRequestStatusBadge } from "@/features/parts/components/status-badges";
 import { listPartsRequestsForRepair } from "@/features/parts/queries";
+import { DepositControl } from "@/features/payments/components/deposit-control";
+import { PaymentNoticesList } from "@/features/payments/components/payment-notices-list";
 import { RecordPaymentForm } from "@/features/payments/components/record-payment-form";
 import { RepairPaymentsList } from "@/features/payments/components/repair-payments-list";
 import { type PaymentKind } from "@/features/payments/constants";
-import { getRepairPayments } from "@/features/payments/queries";
+import {
+  getRepairPayments,
+  listPaymentNotices,
+} from "@/features/payments/queries";
 import { MAX_ATTACHMENTS_PER_REPAIR } from "@/features/repairs/attachments";
 import { DeletePhotoButton } from "@/features/repairs/components/delete-photo-button";
+import { PreviousRepairsList } from "@/features/repairs/components/previous-repairs-list";
 import { RepairDetailsForm } from "@/features/repairs/components/repair-details-form";
 import { RepairNoteForm } from "@/features/repairs/components/repair-note-form";
 import { RepairPhotoUpload } from "@/features/repairs/components/repair-photo-upload";
 import { RepairStatusBadge } from "@/features/repairs/components/repair-status-badge";
 import { RepairStatusControl } from "@/features/repairs/components/repair-status-control";
-import { getRepair } from "@/features/repairs/queries";
+import { getRepair, listCustomerRepairs } from "@/features/repairs/queries";
 import {
+  isPreRepairStatus,
   isRepairClosed,
   REPAIR_STATUS_LABELS,
 } from "@/features/repairs/status";
@@ -43,7 +54,7 @@ import { trackingLinkAllowed } from "@/features/tracking/constants";
 import { getLatestTrackingLink } from "@/features/tracking/queries";
 import { requireNavAccess } from "@/lib/auth/nav-access";
 import { formatDate, formatDateTime, formatPhone } from "@/lib/format";
-import { formatMoney } from "@/lib/money";
+import { amountRemaining, formatMoney } from "@/lib/money";
 import { uuidSchema } from "@/lib/validation/fields";
 
 const isUuid = (value: string) => uuidSchema.safeParse(value).success;
@@ -72,6 +83,21 @@ function VisibilityBadge({
   );
 }
 
+/** Whether the customer has opened their repair page since this update. */
+function SeenReceipt({ seenAt }: { seenAt: string | null }) {
+  return seenAt ? (
+    <p className="mt-2 flex items-center gap-1 text-xs text-success">
+      <CheckCheck className="size-3.5" aria-hidden="true" />
+      Seen by customer {formatDateTime(seenAt)}
+    </p>
+  ) : (
+    <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
+      <Check className="size-3.5" aria-hidden="true" />
+      Not seen yet
+    </p>
+  );
+}
+
 export default async function RepairPage({
   params,
 }: PageProps<"/repairs/[repairId]">) {
@@ -80,24 +106,48 @@ export default async function RepairPage({
   // getRepair returns null for IDs that are not UUIDs; the other queries
   // are skipped for them.
   const validId = isUuid(repairId);
-  const [repair, partsRequests, money, trackingLink, followers] =
-    await Promise.all([
-      getRepair(business.id, repairId),
-      validId
-        ? listPartsRequestsForRepair(business.id, repairId)
-        : Promise.resolve([]),
-      validId
-        ? getRepairPayments(business.id, repairId)
-        : Promise.resolve(null),
-      validId
-        ? getLatestTrackingLink(business.id, repairId)
-        : Promise.resolve(null),
-      validId ? listRepairFollowers(repairId) : Promise.resolve([]),
-    ]);
+  const [
+    repair,
+    partsRequests,
+    money,
+    trackingLink,
+    followers,
+    emailStatus,
+    notices,
+  ] = await Promise.all([
+    getRepair(business.id, repairId),
+    validId
+      ? listPartsRequestsForRepair(business.id, repairId)
+      : Promise.resolve([]),
+    validId ? getRepairPayments(business.id, repairId) : Promise.resolve(null),
+    validId
+      ? getLatestTrackingLink(business.id, repairId)
+      : Promise.resolve(null),
+    validId ? listRepairFollowers(repairId) : Promise.resolve([]),
+    validId
+      ? listFollowerEmailStatus(business.id, repairId)
+      : Promise.resolve(new Map()),
+    validId
+      ? listPaymentNotices(business.id, { repairJobId: repairId })
+      : Promise.resolve([]),
+  ]);
   if (!repair || !money) notFound();
+  const previousRepairs = await listCustomerRepairs(
+    business.id,
+    repair.customer.id,
+    { excludeId: repair.id },
+  );
 
   const closed = isRepairClosed(repair.status);
   const estimate = formatMoney(repair.estimate_amount_text, repair.currency);
+  const preRepair = isPreRepairStatus(repair.status);
+  const depositOutstanding =
+    preRepair && repair.deposit_required_text
+      ? amountRemaining(repair.deposit_required_text, money.netPaid)
+      : null;
+  const pendingNotices = notices.filter(
+    (notice) => notice.status === "pending",
+  );
 
   // Payments: deposits and payments while there is something left to pay
   // (and the repair is not cancelled); refunds once something was paid.
@@ -195,6 +245,29 @@ export default async function RepairPage({
                   </dd>
                 </div>
               </dl>
+              {repair.status !== "cancelled" ? (
+                <DepositControl
+                  key={repair.deposit_required_text ?? "none"}
+                  repairJobId={repair.id}
+                  currency={repair.currency}
+                  depositRequired={repair.deposit_required_text}
+                  depositOutstanding={depositOutstanding}
+                  editable={preRepair}
+                  isOwner={business.role === "owner"}
+                  hasEstimate={repair.estimate_amount_text !== null}
+                />
+              ) : null}
+              {notices.length > 0 ? (
+                <div className="grid gap-3">
+                  <h3 className="text-sm font-medium">
+                    Customer says they paid
+                    {pendingNotices.length > 0
+                      ? ` (${pendingNotices.length} to check)`
+                      : ""}
+                  </h3>
+                  <PaymentNoticesList notices={notices} />
+                </div>
+              ) : null}
               <RepairPaymentsList
                 payments={money.payments}
                 canVoid={business.role === "owner"}
@@ -304,6 +377,9 @@ export default async function RepairPage({
                         </time>
                       </div>
                       <p className="text-sm whitespace-pre-line">{note.body}</p>
+                      {note.visibility === "customer" ? (
+                        <SeenReceipt seenAt={note.seen_by_customer_at} />
+                      ) : null}
                     </li>
                   ))}
                 </ul>
@@ -324,38 +400,14 @@ export default async function RepairPage({
             </CardHeader>
             <CardContent className="grid gap-6">
               {repair.attachments.length > 0 ? (
-                <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                  {repair.attachments.map((photo) => (
-                    <li
-                      key={photo.id}
-                      className="overflow-hidden rounded-lg border bg-background"
-                    >
-                      {photo.url ? (
-                        <a
-                          href={photo.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="block aspect-square bg-muted"
-                        >
-                          {/* Plain <img>: signed URLs expire after an hour, and
-                              routing private photos through the image
-                              optimiser would cache them on the server. */}
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={photo.url}
-                            alt={
-                              photo.caption ?? `Repair photo ${photo.file_name}`
-                            }
-                            loading="lazy"
-                            className="size-full object-cover"
-                          />
-                        </a>
-                      ) : (
-                        <div className="flex aspect-square flex-col items-center justify-center gap-1 bg-muted text-xs text-muted-foreground">
-                          <ImageOff className="size-5" aria-hidden="true" />
-                          Unavailable
-                        </div>
-                      )}
+                <PhotoGallery
+                  fallbackAlt="Repair photo"
+                  photos={repair.attachments.map((photo) => ({
+                    id: photo.id,
+                    url: photo.url,
+                    caption: photo.caption,
+                    alt: photo.caption ?? `Repair photo ${photo.file_name}`,
+                    footer: (
                       <div className="flex items-start gap-1 p-2">
                         <div className="grid min-w-0 flex-1 gap-1">
                           <span className="truncate text-xs font-medium">
@@ -368,9 +420,9 @@ export default async function RepairPage({
                           fileName={photo.file_name}
                         />
                       </div>
-                    </li>
-                  ))}
-                </ul>
+                    ),
+                  }))}
+                />
               ) : (
                 <p className="text-sm text-muted-foreground">No photos yet.</p>
               )}
@@ -395,7 +447,22 @@ export default async function RepairPage({
                 Currently: {REPAIR_STATUS_LABELS[repair.status]}
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="grid gap-3">
+              {depositOutstanding ? (
+                <p className="flex items-start gap-1.5 rounded-lg border border-warning/40 bg-warning/10 p-2.5 text-xs">
+                  <Lock
+                    className="mt-0.5 size-3.5 shrink-0 text-warning"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    Deposit of{" "}
+                    {formatMoney(depositOutstanding, repair.currency)} not paid
+                    yet. Work can&apos;t start (awaiting parts / in repair)
+                    until it is paid
+                    {business.role === "owner" ? " or you waive it" : ""}.
+                  </span>
+                </p>
+              ) : null}
               <RepairStatusControl
                 repairJobId={repair.id}
                 currentStatus={repair.status}
@@ -431,6 +498,7 @@ export default async function RepairPage({
               <RepairFollowersList
                 repairJobId={repair.id}
                 followers={followers}
+                emailStatus={emailStatus}
               />
             </CardContent>
           </Card>
@@ -479,6 +547,27 @@ export default async function RepairPage({
                   </dd>
                 </div>
               </dl>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <CardTitle>Previous repairs</CardTitle>
+                <Button asChild variant="outline" size="sm">
+                  <Link href={`/repairs/new?customer=${repair.customer.id}`}>
+                    <Plus aria-hidden="true" />
+                    New repair
+                  </Link>
+                </Button>
+              </div>
+              <CardDescription>
+                Other repairs for {repair.customer.full_name}. Each one is a
+                separate ticket.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <PreviousRepairsList repairs={previousRepairs} />
             </CardContent>
           </Card>
 

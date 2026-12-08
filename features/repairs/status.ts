@@ -65,6 +65,21 @@ export function isRepairClosed(status: RepairStatus): boolean {
   return status === "collected" || status === "cancelled";
 }
 
+/**
+ * Before work starts. A required deposit must be paid (or waived by the
+ * owner) before a repair leaves these statuses, except to be cancelled.
+ * Mirrors private.is_pre_repair_status().
+ */
+export const PRE_REPAIR_STATUSES = [
+  "received",
+  "diagnosing",
+  "awaiting_approval",
+] as const satisfies readonly RepairStatus[];
+
+export function isPreRepairStatus(status: RepairStatus): boolean {
+  return (PRE_REPAIR_STATUSES as readonly RepairStatus[]).includes(status);
+}
+
 /** Statuses of repairs that are still being worked on. */
 export const OPEN_REPAIR_STATUSES = REPAIR_STATUSES.filter(
   (status) => !isRepairClosed(status),

@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { NOTICE_METHODS, PAYABLE_METHODS } from "@/features/payments/constants";
 import { Constants } from "@/types/database";
 
 /**
@@ -42,6 +43,33 @@ export const customerRepairViewSchema = z.object({
     net_paid: z.string(),
     balance_due: z.string().nullable(),
   }),
+  deposit: z.object({
+    required: z.string().nullable(),
+    /** Still needed before work can start; null once paid or not needed. */
+    outstanding: z.string().nullable(),
+  }),
+  payment_options: z.object({
+    pesepay: z.boolean(),
+    methods: z.array(
+      z.object({
+        method: z.enum(PAYABLE_METHODS),
+        account_name: z.string(),
+        account_number: z.string(),
+        bank_name: z.string().nullable(),
+        branch: z.string().nullable(),
+        instructions: z.string().nullable(),
+      }),
+    ),
+  }),
+  payment_notices: z.array(
+    z.object({
+      method: z.enum(NOTICE_METHODS),
+      amount: z.string(),
+      status: z.enum(["pending", "confirmed", "rejected"]),
+      review_note: z.string().nullable(),
+      created_at: timestamp,
+    }),
+  ),
   payments: z.array(
     z.object({
       kind: z.enum(Constants.public.Enums.payment_kind),
@@ -77,4 +105,8 @@ export const trackingResponseSchema = z.discriminatedUnion("state", [
 export type TrackingResponse = z.infer<typeof trackingResponseSchema>;
 export type TrackingOk = z.infer<typeof okSchema>;
 export type CustomerRepairViewData = z.infer<typeof customerRepairViewSchema>;
+export type CustomerPaymentMethod =
+  CustomerRepairViewData["payment_options"]["methods"][number];
+export type CustomerPaymentNotice =
+  CustomerRepairViewData["payment_notices"][number];
 export type TrackingBusiness = z.infer<typeof businessSchema>;

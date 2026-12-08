@@ -1,9 +1,46 @@
 import { ConfirmActionButton } from "@/components/shared/confirm-action-button";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatDateTime } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 import { removeRepairFollower } from "../actions";
-import { type RepairFollower } from "../queries";
+import { type FollowerEmailStatus, type RepairFollower } from "../queries";
 import { LINKED_VIA_LABELS } from "../schemas";
+
+/** Last status email to a follower, in words. */
+function EmailStatusLine({ status }: { status?: FollowerEmailStatus }) {
+  if (!status) return null;
+  let text: string;
+  switch (status.status) {
+    case "sent":
+      text = `Emailed about the latest stage, ${formatDateTime(status.at)}`;
+      break;
+    case "pending":
+    case "sending":
+      text = "Email about the latest stage is being sent";
+      break;
+    case "failed":
+      // Resend refuses recipients other than its account owner until a
+      // sending domain is verified.
+      text = status.error?.startsWith("resend_403")
+        ? "Email not delivered: the email service only sends to its owner until a domain is set up"
+        : status.willRetry
+          ? "Email not delivered yet; it will be retried"
+          : "Email could not be delivered to this customer's address";
+      break;
+    default:
+      return null;
+  }
+  return (
+    <span
+      className={cn(
+        "block text-xs",
+        status.status === "failed" ? "text-warning" : "text-muted-foreground",
+      )}
+    >
+      {text}
+    </span>
+  );
+}
 
 /**
  * Shop side: customer accounts that can follow this repair in "My repairs".
@@ -14,9 +51,12 @@ import { LINKED_VIA_LABELS } from "../schemas";
 export function RepairFollowersList({
   repairJobId,
   followers,
+  emailStatus,
 }: {
   repairJobId: string;
   followers: RepairFollower[];
+  /** Latest stage-change email per follower (by user id). */
+  emailStatus: Map<string, FollowerEmailStatus>;
 }) {
   if (followers.length === 0) {
     return (
@@ -43,6 +83,7 @@ export function RepairFollowersList({
                 ? ` on ${formatDate(follower.linked_at)}`
                 : ""}
             </span>
+            <EmailStatusLine status={emailStatus.get(follower.user_id)} />
           </span>
           {follower.linked_via === "saved" ? (
             <ConfirmActionButton

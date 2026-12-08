@@ -19,7 +19,7 @@ import {
   MAX_PAYMENT_REFERENCE_LENGTH,
   PAYMENT_KIND_LABELS,
   PAYMENT_METHOD_LABELS,
-  PAYMENT_METHODS,
+  MANUAL_PAYMENT_METHODS,
   type PaymentKind,
 } from "../constants";
 import {
@@ -29,7 +29,7 @@ import {
   type RecordPaymentValues,
 } from "../schemas";
 
-const METHOD_OPTIONS = PAYMENT_METHODS.map((value) => ({
+const METHOD_OPTIONS = MANUAL_PAYMENT_METHODS.map((value) => ({
   value,
   label: PAYMENT_METHOD_LABELS[value],
 }));

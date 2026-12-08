@@ -113,6 +113,104 @@ export type Database = {
           },
         ];
       };
+      business_payment_methods: {
+        Row: {
+          account_name: string;
+          account_number: string;
+          bank_name: string | null;
+          branch: string | null;
+          business_id: string;
+          instructions: string | null;
+          method: Database["public"]["Enums"]["payment_method"];
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_name: string;
+          account_number: string;
+          bank_name?: string | null;
+          branch?: string | null;
+          business_id: string;
+          instructions?: string | null;
+          method: Database["public"]["Enums"]["payment_method"];
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          account_name?: string;
+          account_number?: string;
+          bank_name?: string | null;
+          branch?: string | null;
+          business_id?: string;
+          instructions?: string | null;
+          method?: Database["public"]["Enums"]["payment_method"];
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "business_payment_methods_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "business_payment_methods_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      business_pesepay_settings: {
+        Row: {
+          business_id: string;
+          enabled: boolean;
+          encryption_key_secret: string;
+          integration_key_secret: string;
+          key_hint: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          business_id: string;
+          enabled?: boolean;
+          encryption_key_secret: string;
+          integration_key_secret: string;
+          key_hint: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          business_id?: string;
+          enabled?: boolean;
+          encryption_key_secret?: string;
+          integration_key_secret?: string;
+          key_hint?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "business_pesepay_settings_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: true;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "business_pesepay_settings_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       businesses: {
         Row: {
           address: string | null;
@@ -356,6 +454,94 @@ export type Database = {
           },
         ];
       };
+      email_notifications: {
+        Row: {
+          attempts: number;
+          business_id: string;
+          claimed_at: string | null;
+          created_at: string;
+          id: string;
+          last_error: string | null;
+          next_attempt_at: string;
+          provider_message_id: string | null;
+          repair_job_id: string;
+          sent_at: string | null;
+          status: Database["public"]["Enums"]["email_notification_status"];
+          status_history_id: string;
+          to_status: Database["public"]["Enums"]["repair_status"];
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempts?: number;
+          business_id: string;
+          claimed_at?: string | null;
+          created_at?: string;
+          id?: string;
+          last_error?: string | null;
+          next_attempt_at?: string;
+          provider_message_id?: string | null;
+          repair_job_id: string;
+          sent_at?: string | null;
+          status?: Database["public"]["Enums"]["email_notification_status"];
+          status_history_id: string;
+          to_status: Database["public"]["Enums"]["repair_status"];
+          user_id: string;
+        };
+        Update: {
+          attempts?: number;
+          business_id?: string;
+          claimed_at?: string | null;
+          created_at?: string;
+          id?: string;
+          last_error?: string | null;
+          next_attempt_at?: string;
+          provider_message_id?: string | null;
+          repair_job_id?: string;
+          sent_at?: string | null;
+          status?: Database["public"]["Enums"]["email_notification_status"];
+          status_history_id?: string;
+          to_status?: Database["public"]["Enums"]["repair_status"];
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "email_notifications_job_fkey";
+            columns: ["repair_job_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "repair_balances";
+            referencedColumns: ["repair_job_id", "business_id"];
+          },
+          {
+            foreignKeyName: "email_notifications_job_fkey";
+            columns: ["repair_job_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "repair_job_list";
+            referencedColumns: ["id", "business_id"];
+          },
+          {
+            foreignKeyName: "email_notifications_job_fkey";
+            columns: ["repair_job_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "repair_jobs";
+            referencedColumns: ["id", "business_id"];
+          },
+          {
+            foreignKeyName: "email_notifications_status_history_id_fkey";
+            columns: ["status_history_id"];
+            isOneToOne: false;
+            referencedRelation: "repair_status_history";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "email_notifications_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "customer_accounts";
+            referencedColumns: ["user_id"];
+          },
+        ];
+      };
       parts_categories: {
         Row: {
           created_at: string;
@@ -554,6 +740,111 @@ export type Database = {
           },
         ];
       };
+      payment_notices: {
+        Row: {
+          amount: number;
+          business_id: string;
+          created_at: string;
+          currency: Database["public"]["Enums"]["currency_code"];
+          id: string;
+          method: Database["public"]["Enums"]["payment_method"];
+          note: string | null;
+          payment_id: string | null;
+          reference: string | null;
+          repair_job_id: string;
+          review_note: string | null;
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+          status: string;
+          submitted_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          business_id: string;
+          created_at?: string;
+          currency: Database["public"]["Enums"]["currency_code"];
+          id?: string;
+          method: Database["public"]["Enums"]["payment_method"];
+          note?: string | null;
+          payment_id?: string | null;
+          reference?: string | null;
+          repair_job_id: string;
+          review_note?: string | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          status?: string;
+          submitted_by?: string | null;
+        };
+        Update: {
+          amount?: number;
+          business_id?: string;
+          created_at?: string;
+          currency?: Database["public"]["Enums"]["currency_code"];
+          id?: string;
+          method?: Database["public"]["Enums"]["payment_method"];
+          note?: string | null;
+          payment_id?: string | null;
+          reference?: string | null;
+          repair_job_id?: string;
+          review_note?: string | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          status?: string;
+          submitted_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "payment_notices_job_fkey";
+            columns: ["repair_job_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "repair_balances";
+            referencedColumns: ["repair_job_id", "business_id"];
+          },
+          {
+            foreignKeyName: "payment_notices_job_fkey";
+            columns: ["repair_job_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "repair_job_list";
+            referencedColumns: ["id", "business_id"];
+          },
+          {
+            foreignKeyName: "payment_notices_job_fkey";
+            columns: ["repair_job_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "repair_jobs";
+            referencedColumns: ["id", "business_id"];
+          },
+          {
+            foreignKeyName: "payment_notices_payment_id_fkey";
+            columns: ["payment_id"];
+            isOneToOne: false;
+            referencedRelation: "payment_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payment_notices_payment_id_fkey";
+            columns: ["payment_id"];
+            isOneToOne: false;
+            referencedRelation: "payments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payment_notices_reviewed_by_fkey";
+            columns: ["reviewed_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payment_notices_submitted_by_fkey";
+            columns: ["submitted_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       payments: {
         Row: {
           amount: number;
@@ -648,6 +939,101 @@ export type Database = {
             columns: ["voided_by"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      pesepay_transactions: {
+        Row: {
+          amount: number;
+          business_id: string;
+          completed_at: string | null;
+          created_at: string;
+          currency: Database["public"]["Enums"]["currency_code"];
+          failure_reason: string | null;
+          id: string;
+          initiated_by: string | null;
+          last_checked_at: string | null;
+          payment_id: string | null;
+          poll_url: string | null;
+          reference_number: string | null;
+          repair_job_id: string;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          business_id: string;
+          completed_at?: string | null;
+          created_at?: string;
+          currency: Database["public"]["Enums"]["currency_code"];
+          failure_reason?: string | null;
+          id?: string;
+          initiated_by?: string | null;
+          last_checked_at?: string | null;
+          payment_id?: string | null;
+          poll_url?: string | null;
+          reference_number?: string | null;
+          repair_job_id: string;
+          status?: string;
+        };
+        Update: {
+          amount?: number;
+          business_id?: string;
+          completed_at?: string | null;
+          created_at?: string;
+          currency?: Database["public"]["Enums"]["currency_code"];
+          failure_reason?: string | null;
+          id?: string;
+          initiated_by?: string | null;
+          last_checked_at?: string | null;
+          payment_id?: string | null;
+          poll_url?: string | null;
+          reference_number?: string | null;
+          repair_job_id?: string;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pesepay_transactions_initiated_by_fkey";
+            columns: ["initiated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pesepay_transactions_job_fkey";
+            columns: ["repair_job_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "repair_balances";
+            referencedColumns: ["repair_job_id", "business_id"];
+          },
+          {
+            foreignKeyName: "pesepay_transactions_job_fkey";
+            columns: ["repair_job_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "repair_job_list";
+            referencedColumns: ["id", "business_id"];
+          },
+          {
+            foreignKeyName: "pesepay_transactions_job_fkey";
+            columns: ["repair_job_id", "business_id"];
+            isOneToOne: false;
+            referencedRelation: "repair_jobs";
+            referencedColumns: ["id", "business_id"];
+          },
+          {
+            foreignKeyName: "pesepay_transactions_payment_id_fkey";
+            columns: ["payment_id"];
+            isOneToOne: false;
+            referencedRelation: "payment_list";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "pesepay_transactions_payment_id_fkey";
+            columns: ["payment_id"];
+            isOneToOne: false;
+            referencedRelation: "payments";
             referencedColumns: ["id"];
           },
         ];
@@ -758,6 +1144,7 @@ export type Database = {
           created_by: string | null;
           currency: Database["public"]["Enums"]["currency_code"];
           customer_id: string;
+          deposit_required: number | null;
           device_id: string;
           diagnosis: string | null;
           estimate_amount: number | null;
@@ -780,6 +1167,7 @@ export type Database = {
           created_by?: string | null;
           currency?: Database["public"]["Enums"]["currency_code"];
           customer_id: string;
+          deposit_required?: number | null;
           device_id: string;
           diagnosis?: string | null;
           estimate_amount?: number | null;
@@ -801,6 +1189,7 @@ export type Database = {
           created_by?: string | null;
           currency?: Database["public"]["Enums"]["currency_code"];
           customer_id?: string;
+          deposit_required?: number | null;
           device_id?: string;
           diagnosis?: string | null;
           estimate_amount?: number | null;
@@ -860,6 +1249,7 @@ export type Database = {
           created_at: string;
           id: string;
           repair_job_id: string;
+          seen_by_customer_at: string | null;
           visibility: Database["public"]["Enums"]["repair_visibility"];
         };
         ComputedFields: never;
@@ -870,6 +1260,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           repair_job_id: string;
+          seen_by_customer_at?: string | null;
           visibility?: Database["public"]["Enums"]["repair_visibility"];
         };
         Update: {
@@ -879,6 +1270,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           repair_job_id?: string;
+          seen_by_customer_at?: string | null;
           visibility?: Database["public"]["Enums"]["repair_visibility"];
         };
         Relationships: [
@@ -1590,6 +1982,40 @@ export type Database = {
         };
         Returns: undefined;
       };
+      claim_email_notifications: {
+        Args: { p_limit?: number; p_repair_job_id?: string };
+        Returns: {
+          business_name: string;
+          business_phone: string;
+          device_brand: string;
+          device_model: string;
+          notification_id: string;
+          recipient_email: string;
+          recipient_name: string;
+          reference: string;
+          repair_job_id: string;
+          to_status: Database["public"]["Enums"]["repair_status"];
+        }[];
+      };
+      complete_pesepay_payment: {
+        Args: { p_transaction_id: string };
+        Returns: string;
+      };
+      confirm_payment_notice: {
+        Args: { p_amount?: number; p_notice_id: string };
+        Returns: string;
+      };
+      create_my_pesepay_transaction: {
+        Args: { p_amount: number; p_repair_job_id: string };
+        Returns: {
+          amount: string;
+          business_id: string;
+          business_name: string;
+          currency: Database["public"]["Enums"]["currency_code"];
+          repair_reference: string;
+          transaction_id: string;
+        }[];
+      };
       create_parts_request: {
         Args: {
           p_category_id: string;
@@ -1608,6 +2034,17 @@ export type Database = {
           already_existed: boolean;
           parts_request_id: string;
           parts_request_reference: string;
+        }[];
+      };
+      create_pesepay_transaction_by_token: {
+        Args: { p_amount: number; p_token: string };
+        Returns: {
+          amount: string;
+          business_id: string;
+          business_name: string;
+          currency: Database["public"]["Enums"]["currency_code"];
+          repair_reference: string;
+          transaction_id: string;
         }[];
       };
       create_repair_intake: {
@@ -1643,7 +2080,54 @@ export type Database = {
           tracking_token: string;
         }[];
       };
+      delete_payment_method: {
+        Args: { p_method: Database["public"]["Enums"]["payment_method"] };
+        Returns: undefined;
+      };
+      finish_email_notification: {
+        Args: {
+          p_error?: string;
+          p_notification_id: string;
+          p_permanent?: boolean;
+          p_provider_message_id?: string;
+          p_sent: boolean;
+        };
+        Returns: undefined;
+      };
       get_my_repair: { Args: { p_repair_job_id: string }; Returns: Json };
+      get_pesepay_credentials: {
+        Args: { p_business_id: string };
+        Returns: {
+          encryption_key: string;
+          integration_key: string;
+        }[];
+      };
+      get_pesepay_settings: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          configured: boolean;
+          enabled: boolean;
+          key_hint: string;
+          updated_at: string;
+        }[];
+      };
+      get_pesepay_transaction: {
+        Args: { p_transaction_id: string };
+        Returns: {
+          amount: string;
+          business_id: string;
+          business_name: string;
+          created_at: string;
+          currency: Database["public"]["Enums"]["currency_code"];
+          id: string;
+          payment_id: string;
+          poll_url: string;
+          reference_number: string;
+          repair_job_id: string;
+          repair_reference: string;
+          status: string;
+        }[];
+      };
       get_repair_tracking: { Args: { p_token: string }; Returns: Json };
       list_my_repairs: {
         Args: Record<PropertyKey, never>;
@@ -1679,6 +2163,14 @@ export type Database = {
           linked_via: string;
           user_id: string;
         }[];
+      };
+      mark_my_updates_seen: {
+        Args: { p_repair_job_id: string };
+        Returns: number;
+      };
+      mark_updates_seen_by_token: {
+        Args: { p_token: string };
+        Returns: number;
       };
       record_payment: {
         Args: {
@@ -1720,6 +2212,10 @@ export type Database = {
         };
         Returns: string;
       };
+      reject_payment_notice: {
+        Args: { p_notice_id: string; p_reason: string };
+        Returns: undefined;
+      };
       remove_my_repair: {
         Args: { p_repair_job_id: string };
         Returns: undefined;
@@ -1732,7 +2228,50 @@ export type Database = {
         Args: { p_tracking_link_id: string };
         Returns: undefined;
       };
+      save_payment_method: {
+        Args: {
+          p_account_name: string;
+          p_account_number: string;
+          p_bank_name?: string;
+          p_branch?: string;
+          p_instructions?: string;
+          p_method: Database["public"]["Enums"]["payment_method"];
+        };
+        Returns: undefined;
+      };
+      save_pesepay_settings: {
+        Args: {
+          p_enabled: boolean;
+          p_encryption_key?: string;
+          p_integration_key?: string;
+        };
+        Returns: undefined;
+      };
       save_repair_from_link: { Args: { p_token: string }; Returns: string };
+      set_repair_deposit: {
+        Args: { p_amount: number; p_repair_job_id: string };
+        Returns: undefined;
+      };
+      submit_my_payment_notice: {
+        Args: {
+          p_amount: number;
+          p_method: Database["public"]["Enums"]["payment_method"];
+          p_note?: string;
+          p_reference?: string;
+          p_repair_job_id: string;
+        };
+        Returns: string;
+      };
+      submit_payment_notice_by_token: {
+        Args: {
+          p_amount: number;
+          p_method: Database["public"]["Enums"]["payment_method"];
+          p_note?: string;
+          p_reference?: string;
+          p_token: string;
+        };
+        Returns: string;
+      };
       submit_supplier_quote: {
         Args: {
           p_available_in_days?: number;
@@ -1748,6 +2287,16 @@ export type Database = {
           quote_revision: number;
           supplier_quote_id: string;
         }[];
+      };
+      update_pesepay_transaction: {
+        Args: {
+          p_failure_reason?: string;
+          p_poll_url?: string;
+          p_reference_number?: string;
+          p_status: string;
+          p_transaction_id: string;
+        };
+        Returns: undefined;
       };
       update_supplier_profile: {
         Args: {
@@ -1775,6 +2324,8 @@ export type Database = {
       currency_code: "USD" | "ZWG";
       device_type:
         "phone" | "tablet" | "laptop" | "desktop" | "smartwatch" | "other";
+      email_notification_status:
+        "pending" | "sending" | "sent" | "failed" | "skipped";
       member_role: "owner" | "staff";
       part_condition:
         "new_original" | "new_compatible" | "refurbished" | "used";
@@ -1788,7 +2339,9 @@ export type Database = {
         | "zipit"
         | "card"
         | "bank_transfer"
-        | "other";
+        | "other"
+        | "omari"
+        | "pesepay";
       repair_status:
         | "received"
         | "diagnosing"
@@ -1937,6 +2490,13 @@ export const Constants = {
         "smartwatch",
         "other",
       ],
+      email_notification_status: [
+        "pending",
+        "sending",
+        "sent",
+        "failed",
+        "skipped",
+      ],
       member_role: ["owner", "staff"],
       part_condition: ["new_original", "new_compatible", "refurbished", "used"],
       parts_request_status: ["open", "accepted", "cancelled"],
@@ -1950,6 +2510,8 @@ export const Constants = {
         "card",
         "bank_transfer",
         "other",
+        "omari",
+        "pesepay",
       ],
       repair_status: [
         "received",

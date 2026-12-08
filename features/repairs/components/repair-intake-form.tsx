@@ -38,6 +38,7 @@ import {
   type RepairIntakeValues,
 } from "../schemas";
 import { CustomerPicker, type PickedCustomer } from "./customer-picker";
+import { IntakeCustomerHistory } from "./intake-customer-history";
 
 const CURRENCY_OPTIONS = CURRENCY_CODES.map((value) => ({
   value,
@@ -183,6 +184,9 @@ export function RepairIntakeForm({
                 Change
               </Button>
             </div>
+          ) : null}
+          {customer ? (
+            <IntakeCustomerHistory key={customer.id} customerId={customer.id} />
           ) : (
             <>
               <div

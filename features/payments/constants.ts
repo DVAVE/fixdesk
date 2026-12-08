@@ -21,7 +21,39 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   card: "Card",
   bank_transfer: "Bank transfer",
   other: "Other",
+  omari: "O'mari",
+  pesepay: "Pesepay (online)",
 };
+
+/**
+ * Methods staff can record by hand. Pesepay payments are recorded by the
+ * server only, after Pesepay confirms them.
+ */
+export type ManualPaymentMethod = Exclude<PaymentMethod, "pesepay">;
+export const MANUAL_PAYMENT_METHODS = PAYMENT_METHODS.filter(
+  (method): method is ManualPaymentMethod => method !== "pesepay",
+);
+
+/** Methods a shop can publish account details for (customers pay to them). */
+export const PAYABLE_METHODS = [
+  "ecocash",
+  "onemoney",
+  "innbucks",
+  "omari",
+  "bank_transfer",
+] as const satisfies readonly PaymentMethod[];
+export type PayableMethod = (typeof PAYABLE_METHODS)[number];
+
+export function isPayableMethod(value: unknown): value is PayableMethod {
+  return (PAYABLE_METHODS as readonly unknown[]).includes(value);
+}
+
+/** Methods a customer can report a payment with ("I've paid"). */
+export const NOTICE_METHODS = [
+  ...PAYABLE_METHODS,
+  "pesepay",
+] as const satisfies readonly PaymentMethod[];
+export type NoticeMethod = (typeof NOTICE_METHODS)[number];
 
 /** Limits mirror the CHECK constraints on public.payments. */
 export const MAX_PAYMENT_REFERENCE_LENGTH = 60;

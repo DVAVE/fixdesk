@@ -78,3 +78,58 @@ export async function listRepairFollowers(repairJobId: string) {
 export type RepairFollower = Awaited<
   ReturnType<typeof listRepairFollowers>
 >[number];
+
+/** Whether the signed-in customer gets an email when a repair changes stage. */
+export async function getEmailUpdatesSetting(userId: string): Promise<boolean> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("customer_accounts")
+    .select("email_updates")
+    .eq("user_id", userId)
+    .maybeSingle();
+  assertQueryOk("email settings", error);
+  return data?.email_updates ?? false;
+}
+
+export type FollowerEmailStatus = {
+  status: "pending" | "sending" | "sent" | "failed" | "skipped";
+  at: string;
+  error: string | null;
+  /** A failed email that will be tried again (fewer than 5 attempts). */
+  willRetry: boolean;
+};
+
+/** Matches the database's limit in claim_email_notifications(). */
+const MAX_EMAIL_ATTEMPTS = 5;
+
+/**
+ * Shop side: the latest stage-change email per follower of a repair
+ * (RLS: the shop's own repairs only).
+ */
+export async function listFollowerEmailStatus(
+  businessId: string,
+  repairJobId: string,
+): Promise<Map<string, FollowerEmailStatus>> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("email_notifications")
+    .select("user_id, status, attempts, sent_at, created_at, last_error")
+    .eq("business_id", businessId)
+    .eq("repair_job_id", repairJobId)
+    .neq("status", "skipped")
+    .order("created_at", { ascending: false })
+    .limit(100);
+  assertQueryOk("email status", error);
+
+  const latest = new Map<string, FollowerEmailStatus>();
+  for (const row of data ?? []) {
+    if (latest.has(row.user_id)) continue;
+    latest.set(row.user_id, {
+      status: row.status,
+      at: row.sent_at ?? row.created_at,
+      error: row.last_error,
+      willRetry: row.status === "failed" && row.attempts < MAX_EMAIL_ATTEMPTS,
+    });
+  }
+  return latest;
+}

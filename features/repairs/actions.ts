@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 
 import {
   listDevicesForCustomer,
@@ -13,6 +14,7 @@ import {
   getBusinessContext,
   NOT_A_BUSINESS_MESSAGE,
 } from "@/lib/auth/business";
+import { deliverQueuedEmails } from "@/lib/email/deliver";
 import { moneyForDatabase } from "@/lib/money";
 import { normaliseSearchTerm } from "@/lib/search";
 import { databaseErrorMessage } from "@/lib/supabase/errors";
@@ -26,6 +28,7 @@ import {
   MAX_UPLOAD_BYTES,
   REPAIR_ATTACHMENTS_BUCKET,
 } from "./attachments";
+import { type CustomerRepairRow, listCustomerRepairs } from "./queries";
 import {
   attachmentMetadataSchema,
   changeStatusSchema,
@@ -102,7 +105,27 @@ export async function createRepairIntake(
     return { ok: false, message };
   }
 
+  // A customer account matched by email gets a "received" email.
+  if (!data.already_existed) sendQueuedEmailsAfterResponse(data.repair_job_id);
   redirect(`/repairs/${data.repair_job_id}`);
+}
+
+/**
+ * Sends a repair's queued customer emails once the response has gone out.
+ * Best effort: anything not sent stays queued and is retried by
+ * app/api/cron/deliver-emails.
+ */
+function sendQueuedEmailsAfterResponse(repairJobId: string) {
+  after(async () => {
+    try {
+      await deliverQueuedEmails({ repairJobId });
+    } catch (error) {
+      console.error(
+        "Email delivery after status change failed:",
+        error instanceof Error ? error.name : "unknown",
+      );
+    }
+  });
 }
 
 /** Customer search for the intake form. */
@@ -138,6 +161,26 @@ export async function listIntakeDevices(
     return { ok: true, data: rows };
   } catch {
     return { ok: false, message: "Could not load devices. Try again." };
+  }
+}
+
+/** A returning customer's earlier repairs, shown while creating a new one. */
+export async function listIntakeHistory(
+  customerId: string,
+): Promise<ActionResult<CustomerRepairRow[]>> {
+  const context = await getBusinessContext();
+  if (!context) return notBusiness();
+
+  const id = uuidSchema.safeParse(customerId);
+  if (!id.success) return { ok: false, message: "Customer not found." };
+
+  try {
+    const rows = await listCustomerRepairs(context.business.id, id.data, {
+      limit: 10,
+    });
+    return { ok: true, data: rows };
+  } catch {
+    return { ok: false, message: "Could not load previous repairs." };
   }
 }
 
@@ -217,6 +260,9 @@ export async function changeRepairStatus(
     return { ok: false, message: databaseErrorMessage(error) };
   }
 
+  // The status change queued emails to customers following the repair
+  // (in the same transaction); send them after responding.
+  sendQueuedEmailsAfterResponse(values.repairJobId);
   refresh();
   return { ok: true, data: undefined };
 }

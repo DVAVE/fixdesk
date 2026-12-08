@@ -95,6 +95,7 @@ async function Tracking({
         <>
           <RepairStatusView
             view={view}
+            target={{ via: "link", token }}
             actions={
               <Button asChild variant="outline" size="sm">
                 <Link

@@ -27,7 +27,7 @@ const DATABASE_MESSAGES: Record<string, string> = {
     "That status change is not allowed from the repair's current status.",
   NOTE_TOO_LONG: "The note must be 500 characters or fewer.",
   REPAIR_CLOSED:
-    "This repair is closed (collected or cancelled) and can no longer be changed.",
+    "This repair is closed (collected or cancelled), so it can no longer be changed or paid.",
   ATTACHMENT_LIMIT:
     "This repair already has the maximum of 20 photos. Remove one before adding another.",
   // Parts sourcing (Phase 4)
@@ -71,6 +71,25 @@ const DATABASE_MESSAGES: Record<string, string> = {
     "Only customer accounts can save repairs. Log in with your personal customer account.",
   LINK_NOT_ACTIVE:
     "This tracking link has expired or been turned off. Ask the shop for a new one.",
+  // Customer payments and deposits (Phase 5B)
+  PAYMENT_REQUIRED:
+    "The deposit for this repair has not been paid yet. Record or confirm the deposit first (or the owner can waive it).",
+  DEPOSIT_LOCKED:
+    "The deposit can only be changed before the repair work starts.",
+  DEPOSIT_NEEDS_ESTIMATE: "Set an estimate before asking for a deposit.",
+  DEPOSIT_ABOVE_ESTIMATE: "The deposit cannot be more than the estimate.",
+  PESEPAY_KEYS_REQUIRED:
+    "Enter both the Pesepay integration key and the encryption key.",
+  NO_ESTIMATE:
+    "The shop has not set a price yet. You can pay once you have an estimate.",
+  PESEPAY_UNAVAILABLE:
+    "Online payment is not available for this shop right now. Use one of the other ways to pay.",
+  TOO_MANY_ATTEMPTS:
+    "Too many payment attempts for this repair. Please wait a while or use another way to pay.",
+  TOO_MANY_NOTICES:
+    "You have already told the shop about several payments. Please wait for them to confirm.",
+  NOTICE_NOT_PENDING:
+    "This payment notice was already confirmed or rejected. The page has the latest state.",
 };
 
 /** Friendly messages for specific unique constraints (SQLSTATE 23505). */

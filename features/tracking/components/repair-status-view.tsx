@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { type ReactNode } from "react";
 
+import { PhotoGallery } from "@/components/shared/photo-gallery";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -15,6 +16,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { PaymentPanel } from "@/features/customer-payments/components/payment-panel";
+import { SeenMarker } from "@/features/customer-payments/components/seen-marker";
+import { isPositiveAmount } from "@/features/customer-payments/constants";
+import { type PaymentTarget } from "@/features/customer-payments/schemas";
 import {
   DEVICE_TYPE_LABELS,
   deviceDisplayName,
@@ -48,13 +53,26 @@ import { type TrackingBusiness } from "../schemas";
 export function RepairStatusView({
   view,
   actions,
+  target,
 }: {
   view: CustomerRepairView;
   /** Shown under the heading, e.g. "Save to my account". */
   actions?: ReactNode;
+  /**
+   * How this customer reaches the repair (link or account). Enables paying,
+   * "I've paid" and seen receipts; omitted for read-only previews.
+   */
+  target?: PaymentTarget;
 }) {
   const { repair, business, balance } = view;
   const step = progressStep(repair.status);
+  const closed = repair.status === "collected" || repair.status === "cancelled";
+  const canPay =
+    target !== undefined &&
+    !closed &&
+    repair.estimate_amount !== null &&
+    isPositiveAmount(balance.balance_due);
+  const latestUpdateAt = view.updates[0]?.at ?? null;
   const estimate = formatMoney(repair.estimate_amount, repair.currency);
   const device = deviceDisplayName({
     brand: repair.device_brand,
@@ -153,6 +171,24 @@ export function RepairStatusView({
         </CardContent>
       </Card>
 
+      {canPay && target ? (
+        <PaymentPanel
+          target={target}
+          reference={repair.reference}
+          businessName={business.name}
+          currency={repair.currency}
+          balanceDue={balance.balance_due!}
+          depositOutstanding={view.deposit.outstanding}
+          pesepay={view.payment_options.pesepay}
+          methods={view.payment_options.methods}
+          notices={view.payment_notices}
+        />
+      ) : null}
+
+      {target && latestUpdateAt ? (
+        <SeenMarker target={target} latestUpdateAt={latestUpdateAt} />
+      ) : null}
+
       {view.updates.length > 0 ? (
         <Card>
           <CardHeader>
@@ -182,36 +218,10 @@ export function RepairStatusView({
             <CardTitle>Photos</CardTitle>
           </CardHeader>
           <CardContent>
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {view.photos.map((photo) => (
-                <li
-                  key={photo.id}
-                  className="overflow-hidden rounded-lg border bg-background"
-                >
-                  <a
-                    href={photo.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    referrerPolicy="no-referrer"
-                    className="block aspect-square bg-muted"
-                  >
-                    {/* Plain <img>: short-lived signed URLs must not be
-                        cached by the image optimiser. */}
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={photo.url}
-                      alt={photo.caption ?? "Photo of your device"}
-                      loading="lazy"
-                      referrerPolicy="no-referrer"
-                      className="size-full object-cover"
-                    />
-                  </a>
-                  {photo.caption ? (
-                    <p className="p-2 text-xs">{photo.caption}</p>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
+            <PhotoGallery
+              photos={view.photos}
+              fallbackAlt="Photo of your device"
+            />
           </CardContent>
         </Card>
       ) : null}
@@ -235,6 +245,14 @@ export function RepairStatusView({
           {estimate === null ? (
             <p className="text-muted-foreground">
               The shop will give you a price once your device has been checked.
+            </p>
+          ) : null}
+          {view.deposit.required ? (
+            <p className="text-muted-foreground">
+              Deposit: {formatMoney(view.deposit.required, repair.currency)}
+              {view.deposit.outstanding
+                ? `, ${formatMoney(view.deposit.outstanding, repair.currency)} still needed before the repair starts.`
+                : ", paid."}
             </p>
           ) : null}
           {view.payments.length > 0 ? (

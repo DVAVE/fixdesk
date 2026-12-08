@@ -98,6 +98,22 @@ export function multiplyAmount(amount: string, quantity: number): string {
   return `${whole}.${fraction}`;
 }
 
+/**
+ * How much of `required` is still unpaid after `paid` ("50" − "20" →
+ * "30.00"), or null when nothing is left. Exact (cents as BigInt). `paid`
+ * may be negative after refunds.
+ */
+export function amountRemaining(required: string, paid: string): string | null {
+  const paidCents = paid.trim().startsWith("-")
+    ? -amountToCents(paid.trim().slice(1))
+    : amountToCents(paid);
+  const left = amountToCents(required) - paidCents;
+  if (left <= BigInt(0)) return null;
+  const whole = left / CENTS_PER_UNIT;
+  const fraction = (left % CENTS_PER_UNIT).toString().padStart(2, "0");
+  return `${whole}.${fraction}`;
+}
+
 const amountFormatter = new Intl.NumberFormat("en-GB", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
