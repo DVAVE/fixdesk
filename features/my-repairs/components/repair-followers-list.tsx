@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 import { removeRepairFollower } from "../actions";
 import { type FollowerEmailStatus, type RepairFollower } from "../queries";
-import { LINKED_VIA_LABELS } from "../schemas";
+import { isRemovableLink, LINKED_VIA_LABELS } from "../schemas";
 
 /** Last status email to a follower, in words. */
 function EmailStatusLine({ status }: { status?: FollowerEmailStatus }) {
@@ -44,9 +44,10 @@ function EmailStatusLine({ status }: { status?: FollowerEmailStatus }) {
 
 /**
  * Shop side: customer accounts that can follow this repair in "My repairs".
- * Names only. Accounts that saved it from a tracking link can be removed
- * (e.g. a link sent to the wrong person); email matches follow the email
- * address on the customer's record.
+ * Names only. Accounts linked by a saved tracking link (to this repair or
+ * another repair of the same customer record) can be removed, e.g. a link
+ * sent to the wrong person; email matches follow the email address on the
+ * customer's record.
  */
 export function RepairFollowersList({
   repairJobId,
@@ -61,9 +62,11 @@ export function RepairFollowersList({
   if (followers.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
-        No customer accounts follow this repair yet. Customers with a FixDesk
-        account can save it from the tracking link, or see it automatically when
-        the customer&apos;s email address matches their verified account.
+        No customer accounts follow this repair yet. Once a customer with a
+        FixDesk account saves any of their repairs from a tracking link, all
+        repairs under this customer record appear in their account. They also
+        see them automatically when the customer&apos;s email address matches
+        their verified account.
       </p>
     );
   }
@@ -81,11 +84,13 @@ export function RepairFollowersList({
               {LINKED_VIA_LABELS[follower.linked_via]}
               {follower.linked_via === "saved"
                 ? ` on ${formatDate(follower.linked_at)}`
-                : ""}
+                : follower.linked_via === "customer"
+                  ? ` (saved another repair on ${formatDate(follower.linked_at)})`
+                  : ""}
             </span>
             <EmailStatusLine status={emailStatus.get(follower.user_id)} />
           </span>
-          {follower.linked_via === "saved" ? (
+          {isRemovableLink(follower.linked_via) ? (
             <ConfirmActionButton
               action={removeRepairFollower.bind(
                 null,
@@ -94,7 +99,7 @@ export function RepairFollowersList({
               )}
               triggerVariant="ghost"
               title={`Remove ${follower.full_name}?`}
-              description="This account will no longer see the repair in My repairs. They can save it again only with an active tracking link, so create a new link first if the old one went to the wrong person."
+              description="This account will no longer see this customer's repairs in My repairs (unless the email on the customer record matches theirs). They can link again only with an active tracking link, so create a new link first if the old one went to the wrong person."
               confirmLabel="Remove"
               destructive
               successMessage="Customer account removed from this repair."

@@ -1,4 +1,12 @@
-import { Check, CheckCheck, Eye, Lock, Package, Plus } from "lucide-react";
+import {
+  Check,
+  CheckCheck,
+  CircleAlert,
+  Eye,
+  Lock,
+  Package,
+  Plus,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -25,6 +33,7 @@ import {
   listRepairFollowers,
 } from "@/features/my-repairs/queries";
 import { PartsRequestStatusBadge } from "@/features/parts/components/status-badges";
+import { getPaymentSettings } from "@/features/payment-settings/queries";
 import { listPartsRequestsForRepair } from "@/features/parts/queries";
 import { DepositControl } from "@/features/payments/components/deposit-control";
 import { PaymentNoticesList } from "@/features/payments/components/payment-notices-list";
@@ -132,11 +141,15 @@ export default async function RepairPage({
       : Promise.resolve([]),
   ]);
   if (!repair || !money) notFound();
-  const previousRepairs = await listCustomerRepairs(
-    business.id,
-    repair.customer.id,
-    { excludeId: repair.id },
-  );
+  const [previousRepairs, paymentSettings] = await Promise.all([
+    listCustomerRepairs(business.id, repair.customer.id, {
+      excludeId: repair.id,
+    }),
+    getPaymentSettings(business.id),
+  ]);
+  // Customers see nothing to pay with until the shop adds payment options.
+  const noPaymentOptions =
+    paymentSettings.methods.length === 0 && !paymentSettings.pesepay.enabled;
 
   const closed = isRepairClosed(repair.status);
   const estimate = formatMoney(repair.estimate_amount_text, repair.currency);
@@ -245,6 +258,27 @@ export default async function RepairPage({
                   </dd>
                 </div>
               </dl>
+              {noPaymentOptions && !closed ? (
+                <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
+                  <p className="flex items-start gap-2">
+                    <CircleAlert
+                      className="mt-0.5 size-4 shrink-0 text-warning"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      <span className="font-medium">
+                        Customers can&apos;t pay online yet.
+                      </span>{" "}
+                      Add your EcoCash, OneMoney, InnBucks, O&apos;mari, bank or
+                      Pesepay details so they appear on the customer&apos;s
+                      repair page with &quot;I&apos;ve paid&quot;.
+                    </span>
+                  </p>
+                  <Button asChild size="sm" variant="outline">
+                    <Link href="/payment-settings">Payment settings</Link>
+                  </Button>
+                </div>
+              ) : null}
               {repair.status !== "cancelled" ? (
                 <DepositControl
                   key={repair.deposit_required_text ?? "none"}

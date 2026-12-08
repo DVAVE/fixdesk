@@ -290,17 +290,27 @@ use a **separate development Supabase project** for this.
     **active** link works; holding it is the proof). Saved repairs stay
     after the link expires or is replaced. Signed-out visitors go through
     log-in / sign-up / setup and come back to the save page (`?next=`); or
+  - it is booked under the **same customer record** (same shop) as a repair
+    they saved: once one repair is saved, all of that customer's repairs
+    there, past and future, appear automatically (`linked_via = 'customer'`).
+    Book returning clients by picking the existing customer at intake; or
   - the shop recorded the same email address on the customer's details and
     the account's email is **verified** (matched automatically).
+- All three get every customer feature (payments, "I've paid", seen
+  receipts, stage emails); `private.customer_repair_access` is the single rule.
 - Customers have **no table access** to repair data. `list_my_repairs` and
   `get_my_repair` (security definer) return the same customer-safe view as
   the public tracking page (`private.repair_customer_view`).
 - The shop sees **Customer accounts following** on the repair page (names
-  only, never emails) and can remove an account that saved the repair
-  (e.g. a link sent to the wrong person: also create a new link). Email
-  matches follow the email on the customer's record.
-- A customer can remove a repair they saved; customers have no dashboard
+  only, never emails) and can remove an account linked by a saved link
+  (e.g. a link sent to the wrong person: also create a new link). Removing
+  unlinks the account from the whole customer record. Email matches follow
+  the email on the customer's record.
+- A customer can remove a saved or customer-linked repair, which unlinks
+  them from that customer record at that shop; customers have no dashboard
   and get 404 on business pages.
+- Do not book different people under one shared customer record (e.g.
+  "Walk-in"): anyone linked to it would see all of its repairs.
 
 ## How customer emails work (Phase 5B)
 

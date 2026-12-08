@@ -5,10 +5,18 @@ import { AutoRefresh } from "@/components/shared/auto-refresh";
 import { BackLink } from "@/components/shared/back-link";
 import { RemoveMyRepairButton } from "@/features/my-repairs/components/remove-my-repair-button";
 import { getMyRepair } from "@/features/my-repairs/queries";
+import { isRemovableLink, type LinkedVia } from "@/features/my-repairs/schemas";
 import { RepairStatusView } from "@/features/tracking/components/repair-status-view";
 import { requireNavAccess } from "@/lib/auth/nav-access";
 
 export const metadata: Metadata = { title: "Repair" };
+
+const LINKED_VIA_NOTES: Record<LinkedVia, string> = {
+  saved: "You saved this repair from the shop's tracking link.",
+  customer:
+    "This repair appears because the shop booked it under the same customer record as a repair you saved.",
+  email: "This repair appears because the shop recorded your email address.",
+};
 
 /**
  * One of the customer's repairs. Same customer-safe view as the public
@@ -33,11 +41,9 @@ export default async function MyRepairPage({
       />
       <AutoRefresh />
       <p className="text-center text-xs text-muted-foreground">
-        {repair.linked_via === "saved"
-          ? "You saved this repair from the shop's tracking link."
-          : "This repair appears because the shop recorded your email address."}
+        {LINKED_VIA_NOTES[repair.linked_via]}
       </p>
-      {repair.linked_via === "saved" ? (
+      {isRemovableLink(repair.linked_via) ? (
         <div className="flex justify-center">
           <RemoveMyRepairButton
             repairJobId={repairId}
