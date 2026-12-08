@@ -28,7 +28,11 @@ import {
   MAX_UPLOAD_BYTES,
   REPAIR_ATTACHMENTS_BUCKET,
 } from "./attachments";
-import { type CustomerRepairRow, listCustomerRepairs } from "./queries";
+import {
+  type CustomerRepairRow,
+  getRepairActivityStamp,
+  listCustomerRepairs,
+} from "./queries";
 import {
   attachmentMetadataSchema,
   changeStatusSchema,
@@ -181,6 +185,26 @@ export async function listIntakeHistory(
     return { ok: true, data: rows };
   } catch {
     return { ok: false, message: "Could not load previous repairs." };
+  }
+}
+
+/**
+ * Polled by the open repair page: the current activity fingerprint, so the
+ * page can re-render as soon as a customer pays or says they paid.
+ */
+export async function checkRepairActivity(
+  repairJobId: string,
+): Promise<ActionResult<string | null>> {
+  const context = await getBusinessContext();
+  if (!context) return notBusiness();
+
+  const id = uuidSchema.safeParse(repairJobId);
+  if (!id.success) return { ok: false, message: "Repair not found." };
+
+  try {
+    return { ok: true, data: await getRepairActivityStamp(id.data) };
+  } catch {
+    return { ok: false, message: "Could not check for updates." };
   }
 }
 

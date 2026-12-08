@@ -153,8 +153,11 @@ export function authErrorMessage(error: AuthLikeError): string {
     case "weak_password":
       return "Choose a stronger password (at least 8 characters, mixing letters and numbers).";
     case "over_request_rate_limit":
-    case "over_email_send_rate_limit":
       return "Too many attempts. Please wait a few minutes and try again.";
+    case "over_email_send_rate_limit":
+      // Supabase's built-in email sender allows only a few emails per hour
+      // per project until custom SMTP is set up.
+      return "We can't send more emails right now. Please try again in about an hour.";
     case "otp_expired":
       return "This link has expired. Please request a new one.";
     default:

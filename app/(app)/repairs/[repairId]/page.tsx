@@ -39,7 +39,10 @@ import { DepositControl } from "@/features/payments/components/deposit-control";
 import { PaymentNoticesList } from "@/features/payments/components/payment-notices-list";
 import { RecordPaymentForm } from "@/features/payments/components/record-payment-form";
 import { RepairPaymentsList } from "@/features/payments/components/repair-payments-list";
-import { type PaymentKind } from "@/features/payments/constants";
+import {
+  type PaymentKind,
+  PAYMENT_METHOD_LABELS,
+} from "@/features/payments/constants";
 import {
   getRepairPayments,
   listPaymentNotices,
@@ -52,7 +55,16 @@ import { RepairNoteForm } from "@/features/repairs/components/repair-note-form";
 import { RepairPhotoUpload } from "@/features/repairs/components/repair-photo-upload";
 import { RepairStatusBadge } from "@/features/repairs/components/repair-status-badge";
 import { RepairStatusControl } from "@/features/repairs/components/repair-status-control";
-import { getRepair, listCustomerRepairs } from "@/features/repairs/queries";
+import {
+  type LiveAlert,
+  LiveRepairUpdates,
+  PAYMENT_NOTICES_ANCHOR,
+} from "@/features/repairs/components/live-repair-updates";
+import {
+  getRepair,
+  getRepairActivityStamp,
+  listCustomerRepairs,
+} from "@/features/repairs/queries";
 import {
   isPreRepairStatus,
   isRepairClosed,
@@ -115,6 +127,11 @@ export default async function RepairPage({
   // getRepair returns null for IDs that are not UUIDs; the other queries
   // are skipped for them.
   const validId = isUuid(repairId);
+  // Taken BEFORE the page data, so a change made while the data is being
+  // read always differs from it and the live check picks it up.
+  const activityStamp = validId
+    ? await getRepairActivityStamp(repairId).catch(() => null)
+    : null;
   const [
     repair,
     partsRequests,
@@ -161,6 +178,24 @@ export default async function RepairPage({
   const pendingNotices = notices.filter(
     (notice) => notice.status === "pending",
   );
+  // Pop-ups when these first appear while the page is open.
+  const liveAlerts: LiveAlert[] = [
+    ...pendingNotices.map((notice) => ({
+      id: `notice-${notice.id}`,
+      message: `Customer says they paid ${formatMoney(notice.amount_text, notice.currency)} by ${PAYMENT_METHOD_LABELS[notice.method]}. Check it and confirm.`,
+    })),
+    ...money.payments
+      .filter(
+        (payment) =>
+          payment.method === "pesepay" &&
+          payment.kind !== "refund" &&
+          !payment.voided_at,
+      )
+      .map((payment) => ({
+        id: `payment-${payment.id}`,
+        message: `Pesepay payment received: ${formatMoney(payment.amount_text, payment.currency)}.`,
+      })),
+  ];
 
   // Payments: deposits and payments while there is something left to pay
   // (and the repair is not cancelled); refunds once something was paid.
@@ -194,6 +229,12 @@ export default async function RepairPage({
             className="h-8 px-3 text-sm"
           />
         }
+      />
+      <LiveRepairUpdates
+        repairJobId={repair.id}
+        stamp={activityStamp}
+        alerts={liveAlerts}
+        className="-mt-3"
       />
 
       <div className="grid gap-6 lg:grid-cols-3">
@@ -292,7 +333,10 @@ export default async function RepairPage({
                 />
               ) : null}
               {notices.length > 0 ? (
-                <div className="grid gap-3">
+                <div
+                  id={PAYMENT_NOTICES_ANCHOR}
+                  className="grid scroll-mt-20 gap-3"
+                >
                   <h3 className="text-sm font-medium">
                     Customer says they paid
                     {pendingNotices.length > 0

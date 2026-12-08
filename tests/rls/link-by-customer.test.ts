@@ -179,6 +179,16 @@ describe("linking by customer record", () => {
   });
 
   it("gives customer-linked repairs the full customer features", async () => {
+    const stamp = async (user: TestUser) =>
+      (
+        await user.client.rpc("repair_activity_stamp", {
+          p_repair_job_id: laterX,
+        })
+      ).data;
+    const before = await stamp(shop);
+    expect(before).toMatch(/^[0-9a-f]{32}$/);
+    expect(await stamp(shop)).toBe(before); // stable while nothing changes
+
     const notice = await carol.client.rpc("submit_my_payment_notice", {
       p_repair_job_id: laterX,
       p_method: "ecocash",
@@ -186,6 +196,13 @@ describe("linking by customer record", () => {
       p_reference: "MP261209.0001",
     });
     expect(notice.error).toBeNull();
+
+    // The shop's open repair page notices the "I've paid" straight away.
+    const afterNotice = await stamp(shop);
+    expect(afterNotice).not.toBe(before);
+    // Other shops and customers learn nothing from it.
+    expect(await stamp(rival)).toBeNull();
+    expect(await stamp(carol)).toBeNull();
 
     const seen = await carol.client.rpc("mark_my_updates_seen", {
       p_repair_job_id: laterX,

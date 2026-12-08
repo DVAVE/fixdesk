@@ -333,6 +333,13 @@ use a **separate development Supabase project** for this.
 
 ## How customer payments work (Phase 5B)
 
+- **The shop's repair page is live**: every 10 s (while the tab is visible)
+  it calls `repair_activity_stamp` (security invoker, a fingerprint of
+  notices, payments, notes, seen receipts, photos, status, tracking views,
+  followers and emails) and re-renders only when it changed, so photos are
+  not reloaded and half-typed forms are kept. A new "I've paid" notice or
+  Pesepay payment also pops up with a "View" button.
+
 - **Payment settings** (owner only; staff can view): EcoCash, OneMoney,
   InnBucks, O'mari and bank-transfer details, and the shop's Pesepay keys.
   Keys go straight into Supabase Vault (encrypted); only the last four

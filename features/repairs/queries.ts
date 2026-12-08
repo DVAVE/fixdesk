@@ -151,6 +151,23 @@ export async function getRepair(businessId: string, repairJobId: string) {
 export type RepairDetail = NonNullable<Awaited<ReturnType<typeof getRepair>>>;
 
 /**
+ * Fingerprint of everything on the repair page that can change while it is
+ * open (payments, "I've paid" notices, seen receipts, status, ...). The page
+ * re-renders only when it changes. Null when the repair is not readable.
+ */
+export async function getRepairActivityStamp(
+  repairJobId: string,
+): Promise<string | null> {
+  if (!uuidSchema.safeParse(repairJobId).success) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("repair_activity_stamp", {
+    p_repair_job_id: repairJobId,
+  });
+  if (error) throw new Error(`Activity check failed: ${error.code}`);
+  return data ?? null;
+}
+
+/**
  * A customer's repairs at this business, newest first: the "Previous
  * repairs" history on a repair page and on the New repair form. Each repair
  * is its own ticket with its own page.

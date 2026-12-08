@@ -2224,6 +2224,10 @@ export type Database = {
         Args: { p_repair_job_id: string; p_user_id: string };
         Returns: undefined;
       };
+      repair_activity_stamp: {
+        Args: { p_repair_job_id: string };
+        Returns: string;
+      };
       revoke_tracking_link: {
         Args: { p_tracking_link_id: string };
         Returns: undefined;
