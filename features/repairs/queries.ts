@@ -150,6 +150,46 @@ export async function getRepair(businessId: string, repairJobId: string) {
 
 export type RepairDetail = NonNullable<Awaited<ReturnType<typeof getRepair>>>;
 
+const ATTENTION_COLUMNS =
+  "id, reference, status, promised_at, received_at, customer_name, device_brand, device_model";
+
+/**
+ * Dashboard "needs attention": repairs past their promised date that are
+ * not finished, and finished repairs waiting to be collected (oldest first).
+ * `today` is "YYYY-MM-DD" in Zimbabwe time.
+ */
+export async function listAttentionRepairs(
+  businessId: string,
+  today: string,
+  limit = 5,
+) {
+  const supabase = await createClient();
+  const [overdue, ready] = await Promise.all([
+    supabase
+      .from("repair_job_list")
+      .select(ATTENTION_COLUMNS)
+      .eq("business_id", businessId)
+      .lt("promised_at", today)
+      .not("status", "in", "(ready_for_collection,collected,cancelled)")
+      .order("promised_at", { ascending: true })
+      .limit(limit),
+    supabase
+      .from("repair_job_list")
+      .select(ATTENTION_COLUMNS)
+      .eq("business_id", businessId)
+      .eq("status", "ready_for_collection")
+      .order("received_at", { ascending: true })
+      .limit(limit),
+  ]);
+  assertQueryOk("overdue repairs", overdue.error);
+  assertQueryOk("repairs ready for collection", ready.error);
+  return { overdue: overdue.data ?? [], ready: ready.data ?? [] };
+}
+
+export type AttentionRepair = Awaited<
+  ReturnType<typeof listAttentionRepairs>
+>["overdue"][number];
+
 /**
  * Fingerprint of everything on the repair page that can change while it is
  * open (payments, "I've paid" notices, seen receipts, status, ...). The page

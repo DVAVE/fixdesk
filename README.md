@@ -509,6 +509,25 @@ fixdesk/
   of photo files whose database record failed to be removed (logged when it
   happens; rare).
 
+## How the dashboard and reports work (Phase 6)
+
+- `public.business_report(business, from, to)` and
+  `public.supplier_report(supplier, from, to)` (SECURITY INVOKER, so RLS
+  limits them to the caller's own records) count everything in the
+  database. Dates are calendar days in Zimbabwe time; ranges up to 366 days.
+- Money is grouped per currency (USD and ZiG are never added) and returned
+  as decimal text; voided payments are left out; "net" = payments and
+  deposits minus refunds.
+- **Dashboard** (repair business): right now (open, ready for collection,
+  overdue, "I've paid" to check), today, this month so far, overdue and
+  waiting-for-collection lists. **Suppliers**: requests waiting for a
+  quote, then requests, quotes sent, quotes won and their value for a
+  chosen period.
+- **Reports** (`/reports`): presets (today, 7/30 days, this/last month) or
+  custom dates in the URL (shareable); repairs received/finished/collected/
+  cancelled, average time to finish, per-day chart (per week past 92 days,
+  with a table view), money by currency and method, top brands, parts.
+
 ## Roadmap
 
 1. **Project foundation** (done)
@@ -520,5 +539,9 @@ fixdesk/
      payments (Pesepay + manual + "I've paid"), deposit gate, seen
      receipts, photo viewer, previous repairs (implemented, awaiting
      testing; Pesepay needs one small live payment to verify)
-6. Reporting and quality: real dashboard statistics, settings, RLS review
+6. **Reporting and quality** (in progress)
+   - Part 1: dashboard statistics and Reports with date filters (done,
+     awaiting testing)
+   - Part 2: settings (profiles, password, team invites by link)
+   - Part 3: loading/empty/error states, RLS review, responsive checks
 7. Deployment: Vercel + production Supabase, pilot release

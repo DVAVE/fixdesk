@@ -1,4 +1,3 @@
-import { BarChart3 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -13,81 +12,90 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { navSectionsFor } from "@/config/navigation";
+import { listAttentionRepairs } from "@/features/repairs/queries";
+import { BusinessDashboard } from "@/features/reports/components/business-dashboard";
+import { DateRangeFilter } from "@/features/reports/components/date-range-filter";
+import { SupplierDashboard } from "@/features/reports/components/supplier-dashboard";
+import {
+  getBusinessReport,
+  getSupplierReport,
+} from "@/features/reports/queries";
 import { requireNavAccess } from "@/lib/auth/nav-access";
 import { requireOrganisation } from "@/lib/auth/session";
-import { HOME_PATHS, ORGANISATION_KIND_LABELS } from "@/lib/auth/types";
+import { HOME_PATHS } from "@/lib/auth/types";
+import { formatDate, todayInZimbabwe } from "@/lib/format";
+import { resolveDateRange } from "@/lib/reports/date-range";
+import { firstParam } from "@/lib/search";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
-const ROLE_LABELS = { owner: "Owner", staff: "Staff" } as const;
-
-export default async function DashboardPage() {
+export default async function DashboardPage({
+  searchParams,
+}: PageProps<"/dashboard">) {
   // Customers have no dashboard; "/" and post-login redirects land here.
   const { organisation: current } = await requireOrganisation();
   if (current.kind === "customer") redirect(HOME_PATHS.customer);
 
   const organisation = await requireNavAccess("/dashboard");
+  const today = todayInZimbabwe();
 
   const plannedModules = navSectionsFor(organisation.kind)
     .flatMap((section) => section.items)
     .filter((item) => item.status === "planned");
 
+  let content;
+  if (organisation.kind === "supplier") {
+    const params = await searchParams;
+    const range = resolveDateRange(
+      {
+        range: firstParam(params.range),
+        from: firstParam(params.from),
+        to: firstParam(params.to),
+      },
+      { fallback: "30d" },
+    );
+    const report = await getSupplierReport(
+      organisation.id,
+      range.from,
+      range.to,
+    );
+    content = (
+      <>
+        <DateRangeFilter basePath="/dashboard" range={range} today={today} />
+        <SupplierDashboard report={report} range={range} />
+      </>
+    );
+  } else {
+    const monthStart = `${today.slice(0, 8)}01`;
+    const [todayReport, monthReport, attention] = await Promise.all([
+      getBusinessReport(organisation.id, today, today),
+      getBusinessReport(organisation.id, monthStart, today),
+      listAttentionRepairs(organisation.id, today),
+    ]);
+    content = (
+      <BusinessDashboard
+        today={todayReport}
+        month={monthReport}
+        attention={attention}
+      />
+    );
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="Dashboard"
-        description={`Overview for ${organisation.name}.`}
+        description={`${organisation.name} · ${formatDate(today)}`}
       />
 
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <BarChart3
-              className="size-5 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <CardTitle>Business statistics</CardTitle>
-          </div>
-          <CardDescription>
-            Statistics will appear here once real records exist (Phase 6). No
-            figures are shown until then.
-          </CardDescription>
-        </CardHeader>
-      </Card>
+      {content}
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      {plannedModules.length > 0 ? (
         <Card>
           <CardHeader>
-            <CardTitle>Your organisation</CardTitle>
-            <CardDescription>Loaded from your FixDesk account.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <dl className="grid gap-3 text-sm">
-              <div className="grid gap-0.5">
-                <dt className="text-muted-foreground">Name</dt>
-                <dd className="font-medium">{organisation.name}</dd>
-              </div>
-              <div className="grid gap-0.5">
-                <dt className="text-muted-foreground">Type</dt>
-                <dd className="font-medium">
-                  {ORGANISATION_KIND_LABELS[organisation.kind]}
-                </dd>
-              </div>
-              <div className="grid gap-0.5">
-                <dt className="text-muted-foreground">Your role</dt>
-                <dd className="font-medium">
-                  {ROLE_LABELS[organisation.role]}
-                </dd>
-              </div>
-            </dl>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Upcoming modules</CardTitle>
+            <CardTitle>Coming next</CardTitle>
             <CardDescription>
-              These sections are placeholders and do not work yet.
+              These sections are being built and do not work yet.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -110,7 +118,7 @@ export default async function DashboardPage() {
             </ul>
           </CardContent>
         </Card>
-      </div>
+      ) : null}
     </div>
   );
 }

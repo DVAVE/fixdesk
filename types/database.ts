@@ -1969,6 +1969,10 @@ export type Database = {
         Args: { p_parts_request_id: string; p_supplier_ids: string[] };
         Returns: number;
       };
+      business_report: {
+        Args: { p_business_id: string; p_from: string; p_to: string };
+        Returns: Json;
+      };
       cancel_parts_request: {
         Args: { p_parts_request_id: string };
         Returns: undefined;
@@ -2291,6 +2295,10 @@ export type Database = {
           quote_revision: number;
           supplier_quote_id: string;
         }[];
+      };
+      supplier_report: {
+        Args: { p_from: string; p_supplier_id: string; p_to: string };
+        Returns: Json;
       };
       update_pesepay_transaction: {
         Args: {

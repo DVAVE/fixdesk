@@ -84,9 +84,7 @@ async function followers(repairJobId: string) {
     p_repair_job_id: repairJobId,
   });
   if (error) throw new Error(`followers: ${error.message}`);
-  return (data ?? [])
-    .map((row) => `${row.user_id}:${row.linked_via}`)
-    .sort();
+  return (data ?? []).map((row) => `${row.user_id}:${row.linked_via}`).sort();
 }
 
 beforeAll(async () => {
@@ -173,7 +171,9 @@ describe("linking by customer record", () => {
     expect(ids).not.toContain(rivalRepair);
     expect(await mine(eve)).toEqual({});
     for (const id of [olderX, laterX]) {
-      const peek = await eve.client.rpc("get_my_repair", { p_repair_job_id: id });
+      const peek = await eve.client.rpc("get_my_repair", {
+        p_repair_job_id: id,
+      });
       expect(peek.error?.message).toBe("NOT_FOUND");
     }
   });
@@ -265,7 +265,10 @@ describe("the shop's follower list", () => {
     expect(await followers(laterX)).toEqual([`${carol.id}:customer`]);
     expect((await mine(carol))[laterX]).toBe("customer");
 
-    await shop.client.from("customers").update({ email: null }).eq("id", customerX);
+    await shop.client
+      .from("customers")
+      .update({ email: null })
+      .eq("id", customerX);
   });
 
   it("removes every link to the customer record from any of its repairs", async () => {

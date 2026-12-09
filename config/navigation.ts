@@ -90,7 +90,7 @@ export const navSections: readonly NavSection[] = [
         icon: LayoutDashboard,
         status: "available",
         phase: PHASES.foundation,
-        summary: "Overview of the workspace and project setup status.",
+        summary: "What needs doing now, today's activity and this month's figures.",
         plannedCapabilities: [],
       },
     ],
@@ -183,7 +183,7 @@ export const navSections: readonly NavSection[] = [
         title: "Reports",
         href: "/reports",
         icon: BarChart3,
-        status: "planned",
+        status: "available",
         phase: PHASES.reporting,
         summary: "Basic business reports built from real repair data.",
         plannedCapabilities: [
