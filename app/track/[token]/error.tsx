@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/card";
 
 /** Shown when the tracking page cannot load (e.g. the database is down). */
-export default function TrackError({ reset }: { reset: () => void }) {
+export default function TrackError({ retry }: { retry: () => void }) {
   return (
     <div className="min-h-svh bg-muted/40 px-4 py-10">
       <Card className="mx-auto w-full max-w-xl">
@@ -31,7 +31,7 @@ export default function TrackError({ reset }: { reset: () => void }) {
           </CardDescription>
         </CardHeader>
         <CardContent className="flex justify-center">
-          <Button type="button" onClick={reset}>
+          <Button type="button" onClick={() => retry()}>
             Try again
           </Button>
         </CardContent>

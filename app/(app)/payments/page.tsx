@@ -91,7 +91,7 @@ export default async function PaymentsPage({
         label="Search payments"
         hasFilters={filtered}
       >
-        <div className="grid gap-2 sm:flex">
+        <div className="grid gap-2 sm:flex sm:flex-wrap">
           <div className="sm:w-40">
             <NativeSelect
               name="kind"

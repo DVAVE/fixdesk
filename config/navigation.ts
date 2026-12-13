@@ -90,7 +90,8 @@ export const navSections: readonly NavSection[] = [
         icon: LayoutDashboard,
         status: "available",
         phase: PHASES.foundation,
-        summary: "What needs doing now, today's activity and this month's figures.",
+        summary:
+          "What needs doing now, today's activity and this month's figures.",
         plannedCapabilities: [],
       },
     ],
@@ -265,9 +266,9 @@ export const navSections: readonly NavSection[] = [
         title: "Settings",
         href: "/settings",
         icon: Settings,
-        status: "planned",
+        status: "available",
         phase: PHASES.reporting,
-        summary: "Business profile, team members and account settings.",
+        summary: "Your account, password, business details and team.",
         plannedCapabilities: [
           "Edit business or supplier profile",
           "Manage team members and roles",

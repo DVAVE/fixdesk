@@ -92,7 +92,7 @@ function VisibilityBadge({
   visibility: "internal" | "customer";
 }) {
   return visibility === "customer" ? (
-    <Badge className="bg-info/10 text-info">
+    <Badge className="max-w-full bg-info/10 text-info">
       <Eye aria-hidden="true" />
       Customer can see
     </Badge>
@@ -486,17 +486,19 @@ export default async function RepairPage({
                     caption: photo.caption,
                     alt: photo.caption ?? `Repair photo ${photo.file_name}`,
                     footer: (
-                      <div className="flex items-start gap-1 p-2">
-                        <div className="grid min-w-0 flex-1 gap-1">
-                          <span className="truncate text-xs font-medium">
+                      // Caption + delete on one line, the badge on its own
+                      // line so it never runs under the button on phones.
+                      <div className="grid grid-cols-[minmax(0,1fr)] gap-1 p-2">
+                        <div className="flex items-center gap-1">
+                          <span className="min-w-0 flex-1 truncate text-xs font-medium">
                             {photo.caption ?? photo.file_name}
                           </span>
-                          <VisibilityBadge visibility={photo.visibility} />
+                          <DeletePhotoButton
+                            attachmentId={photo.id}
+                            fileName={photo.file_name}
+                          />
                         </div>
-                        <DeletePhotoButton
-                          attachmentId={photo.id}
-                          fileName={photo.file_name}
-                        />
+                        <VisibilityBadge visibility={photo.visibility} />
                       </div>
                     ),
                   }))}

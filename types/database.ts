@@ -1614,6 +1614,88 @@ export type Database = {
           },
         ];
       };
+      team_invites: {
+        Row: {
+          accepted_at: string | null;
+          accepted_by: string | null;
+          business_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          expires_at: string;
+          id: string;
+          revoked_at: string | null;
+          revoked_by: string | null;
+          role: Database["public"]["Enums"]["member_role"];
+          supplier_id: string | null;
+          token_hash: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          accepted_at?: string | null;
+          accepted_by?: string | null;
+          business_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          expires_at: string;
+          id?: string;
+          revoked_at?: string | null;
+          revoked_by?: string | null;
+          role?: Database["public"]["Enums"]["member_role"];
+          supplier_id?: string | null;
+          token_hash: string;
+        };
+        Update: {
+          accepted_at?: string | null;
+          accepted_by?: string | null;
+          business_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          expires_at?: string;
+          id?: string;
+          revoked_at?: string | null;
+          revoked_by?: string | null;
+          role?: Database["public"]["Enums"]["member_role"];
+          supplier_id?: string | null;
+          token_hash?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "team_invites_accepted_by_fkey";
+            columns: ["accepted_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "team_invites_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "team_invites_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "team_invites_revoked_by_fkey";
+            columns: ["revoked_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "team_invites_supplier_id_fkey";
+            columns: ["supplier_id"];
+            isOneToOne: false;
+            referencedRelation: "suppliers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       tracking_links: {
         Row: {
           business_id: string;
@@ -1965,6 +2047,7 @@ export type Database = {
         Args: { p_expected_revision: number; p_supplier_quote_id: string };
         Returns: undefined;
       };
+      accept_team_invite: { Args: { p_token: string }; Returns: string };
       add_parts_request_recipients: {
         Args: { p_parts_request_id: string; p_supplier_ids: string[] };
         Returns: number;
@@ -2076,6 +2159,14 @@ export type Database = {
           repair_reference: string;
         }[];
       };
+      create_team_invite: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          expires_at: string;
+          invite_id: string;
+          invite_token: string;
+        }[];
+      };
       create_tracking_link: {
         Args: { p_repair_job_id: string };
         Returns: {
@@ -2133,6 +2224,7 @@ export type Database = {
         }[];
       };
       get_repair_tracking: { Args: { p_token: string }; Returns: Json };
+      get_team_invite: { Args: { p_token: string }; Returns: Json };
       list_my_repairs: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2165,6 +2257,16 @@ export type Database = {
           full_name: string;
           linked_at: string;
           linked_via: string;
+          user_id: string;
+        }[];
+      };
+      list_team_members: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          email: string;
+          full_name: string;
+          joined_at: string;
+          role: Database["public"]["Enums"]["member_role"];
           user_id: string;
         }[];
       };
@@ -2228,10 +2330,12 @@ export type Database = {
         Args: { p_repair_job_id: string; p_user_id: string };
         Returns: undefined;
       };
+      remove_team_member: { Args: { p_user_id: string }; Returns: undefined };
       repair_activity_stamp: {
         Args: { p_repair_job_id: string };
         Returns: string;
       };
+      revoke_team_invite: { Args: { p_invite_id: string }; Returns: undefined };
       revoke_tracking_link: {
         Args: { p_tracking_link_id: string };
         Returns: undefined;

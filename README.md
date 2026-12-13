@@ -411,13 +411,14 @@ fixdesk/
 │  ├─ onboarding/              Register a repair business or supplier
 │  ├─ (app)/                   Signed-in area (route group, not in URLs)
 │  │  ├─ layout.tsx            Verifies session + organisation, renders shell
-│  │  ├─ dashboard/            Organisation overview (no business figures yet)
+│  │  ├─ dashboard/            Figures and to-do lists (Phase 6)
 │  │  ├─ repairs/, customers/, devices/        Repair management (Phase 3)
 │  │  ├─ parts-requests/                       Parts requests and quotations (Phase 4)
 │  │  ├─ supplier/requests, quotations, profile  Supplier portal (Phase 4)
 │  │  ├─ payments/                             Payments list (Phase 5)
-│  │  └─ reports/, settings/                   Placeholders ("Not built yet")
+│  │  └─ reports/, settings/                   Reports and settings (Phase 6)
 │  ├─ track/[token]/           Public customer tracking page (Phase 5)
+│  ├─ join/[token]/            Team invite page (Phase 6)
 │  ├─ layout.tsx, not-found.tsx, globals.css   ("/" redirect is in next.config.ts)
 ├─ features/
 │  ├─ auth/, onboarding/       Sign-in, sign-up, organisation registration
@@ -425,7 +426,9 @@ fixdesk/
 │  ├─ parts/                   Parts requests: schemas, queries, actions, quote comparison
 │  ├─ suppliers/               Supplier portal: profile, quotations
 │  ├─ payments/                Payments: record, void, list, balances
-│  └─ tracking/                Tracking links and the public tracking view
+│  ├─ tracking/                Tracking links and the public tracking view
+│  ├─ reports/                 Dashboard and report figures
+│  └─ settings/                Profile, password, business details, team invites
 ├─ components/
 │  ├─ ui/                      shadcn/ui primitives
 │  ├─ forms/                   TextField, FormAlert
@@ -502,9 +505,13 @@ fixdesk/
   exactly one function (`get_repair_tracking`); the Supabase security advisor
   lists it as an anon-callable SECURITY DEFINER function, which is
   intentional.
-- Not yet implemented: password reset, team invitations, platform-level rate
-  limiting (only Supabase Auth's limits and the in-memory `/track` limit
-  today; note `get_repair_tracking` can also be called directly through the
+- Team invite tokens: only a SHA-256 hash is stored and the column is not
+  readable through the API; `get_team_invite` is callable signed out (the
+  advisor lists it as anon-callable SECURITY DEFINER, intentionally) and
+  returns only the organisation name, city and inviter's name.
+- Not yet implemented: password reset ("forgot password"), email change,
+  platform-level rate limiting (only Supabase Auth's limits and the in-memory
+  `/track` and `/join` limits today; note `get_repair_tracking` can also be called directly through the
   Supabase API, where only the token's unguessability protects it), cleanup
   of photo files whose database record failed to be removed (logged when it
   happens; rare).
@@ -528,6 +535,54 @@ fixdesk/
   cancelled, average time to finish, per-day chart (per week past 92 days,
   with a table view), money by currency and method, top brands, parts.
 
+## How settings and teams work (Phase 6)
+
+- **Settings** (`/settings`, every account): your name and phone, and your
+  password. Changing the password needs the current one (checked on a
+  separate, cookie-less client), then logs out every other session of the
+  account; this device stays logged in. Email changes are not offered yet.
+- **Business details**: the owner edits them (RLS allows owners only; staff
+  see them read-only). Suppliers keep using the Supplier profile page.
+- **Team**: everyone in a business or supplier sees the team; only the
+  owner sees email addresses (`list_team_members`). The owner creates
+  invite links (`create_team_invite`): single use, valid 7 days, at most 10
+  open at once. Only a hash of the token is stored, so a link is shown once;
+  it can be shared by copy or WhatsApp. The owner can cancel open links and
+  remove staff (access ends immediately; their past work stays). The owner
+  cannot be removed.
+- **Joining** (`/join/<token>`, public, rate limited, no-referrer,
+  noindex): shows the business name, city and who invited them. Signed-out
+  visitors sign up or log in and come straight back (business set-up is
+  skipped). `accept_team_invite` refuses accounts that already have a role
+  (each account has one role), and used, cancelled or expired links.
+- All team changes are written to the audit log.
+
+## Quality review (Phase 6 part 3, 2026-12-13)
+
+- **Error and empty states**: every screen has an error page with "Try
+  again" (`app/error.tsx` outside the signed-in area, `app/(app)/error.tsx`
+  inside it, `app/track/[token]/error.tsx`, and `app/global-error.tsx` if the
+  root layout itself fails); no error details are ever shown. "Not found"
+  inside the app keeps the sidebar (`app/(app)/not-found.tsx`). Lists have
+  empty states for "nothing yet" and "no matches".
+- **RLS review** of the live database: all 28 tables have RLS; all 6 views
+  are `security_invoker`; `anon` has no table or view privileges; writes are
+  limited to listed columns; all 89 functions pin `search_path`; only 5
+  functions are callable signed out, all intentionally: the 4 token-based
+  customer functions (tracking page, "I've paid", Pesepay, seen receipts)
+  and `get_team_invite`; server-only functions (email delivery, Pesepay
+  credentials) are not callable by any user. The two read policies on
+  `businesses` and on `suppliers` were merged into one each (same access,
+  faster: migration `20261213120000_merge_read_policies.sql`). Supabase
+  security advisor: only the intended warnings above plus "leaked password
+  protection" (a paid-plan Auth setting). Performance advisor: clean.
+- **Responsive check**: every page, as owner, supplier, customer, new
+  account and signed out, at 360 px, 768 px and 1280 px (108 page views):
+  no sideways scrolling and no error screens. Fixed on the way: the content
+  area beside the sidebar widened on tablets (now `min-w-0`; the shell also
+  had a `<main>` inside a `<main>`), search/filter rows and the report date
+  filter now wrap, and photo tiles no longer overlap the delete button.
+
 ## Roadmap
 
 1. **Project foundation** (done)
@@ -539,9 +594,9 @@ fixdesk/
      payments (Pesepay + manual + "I've paid"), deposit gate, seen
      receipts, photo viewer, previous repairs (implemented, awaiting
      testing; Pesepay needs one small live payment to verify)
-6. **Reporting and quality** (in progress)
-   - Part 1: dashboard statistics and Reports with date filters (done,
-     awaiting testing)
-   - Part 2: settings (profiles, password, team invites by link)
-   - Part 3: loading/empty/error states, RLS review, responsive checks
+6. **Reporting and quality** (done, awaiting testing)
+   - Part 1: dashboard statistics and Reports with date filters
+   - Part 2: settings (profile, password, business details, team invites
+     by link)
+   - Part 3: error/empty states, RLS review, responsive checks
 7. Deployment: Vercel + production Supabase, pilot release

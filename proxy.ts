@@ -9,9 +9,15 @@ const PUBLIC_PATH_PREFIXES = [
   "/login",
   "/signup",
   "/auth/",
+  // Team invite links: visitors see who invited them before signing up.
+  "/join/",
   // Machine endpoints with their own secret check (no user session).
   "/api/cron/",
 ];
+
+/** Invite links are public and guessable only by brute force: rate limit. */
+const JOIN_PATH_PREFIX = "/join/";
+const joinLimiter = createRateLimiter({ limit: 30, windowMs: 60_000 });
 
 /**
  * Public customer and Pesepay routes: no session handling at all (no cookies
@@ -62,20 +68,13 @@ export async function proxy(request: NextRequest) {
   );
   if (sessionless) {
     const limit = sessionless.limiter(clientKey(request.headers));
-    if (!limit.allowed) {
-      return new NextResponse(
-        "Too many requests. Please wait a minute and try again.",
-        {
-          status: 429,
-          headers: {
-            "Retry-After": String(limit.retryAfterSeconds),
-            "Content-Type": "text/plain; charset=utf-8",
-            "Cache-Control": "no-store",
-          },
-        },
-      );
-    }
+    if (!limit.allowed) return tooManyRequests(limit.retryAfterSeconds);
     return NextResponse.next();
+  }
+
+  if (pathname.startsWith(JOIN_PATH_PREFIX)) {
+    const limit = joinLimiter(clientKey(request.headers));
+    if (!limit.allowed) return tooManyRequests(limit.retryAfterSeconds);
   }
 
   const { response, isSignedIn } = await updateSession(request);
@@ -92,6 +91,20 @@ export async function proxy(request: NextRequest) {
   }
 
   return response;
+}
+
+function tooManyRequests(retryAfterSeconds: number) {
+  return new NextResponse(
+    "Too many requests. Please wait a minute and try again.",
+    {
+      status: 429,
+      headers: {
+        "Retry-After": String(retryAfterSeconds),
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-store",
+      },
+    },
+  );
 }
 
 /** Redirect while keeping any refreshed session cookies. */

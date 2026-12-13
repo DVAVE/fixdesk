@@ -52,7 +52,7 @@ export function DateRangeFilter({
       <form
         action={basePath}
         method="get"
-        className="flex flex-col gap-2 border-t pt-3 sm:flex-row sm:items-end"
+        className="flex flex-col gap-2 border-t pt-3 sm:flex-row sm:flex-wrap sm:items-end"
       >
         <input type="hidden" name="range" value="custom" />
         <div className="grid gap-1.5 sm:w-44">

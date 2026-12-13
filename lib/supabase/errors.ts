@@ -90,6 +90,14 @@ const DATABASE_MESSAGES: Record<string, string> = {
     "You have already told the shop about several payments. Please wait for them to confirm.",
   NOTICE_NOT_PENDING:
     "This payment notice was already confirmed or rejected. The page has the latest state.",
+  // Team and settings (Phase 6)
+  TOO_MANY_INVITES:
+    "You already have 10 open invite links. Cancel one you no longer need before creating another.",
+  INVITE_NOT_ACTIVE:
+    "This invite link has already been used, was cancelled, or has expired. Ask the owner for a new one.",
+  ALREADY_IN_ORGANISATION:
+    "This account is already set up as a business, supplier or customer account. Log out and join with a different account.",
+  CANNOT_REMOVE_OWNER: "The owner cannot be removed from the team.",
 };
 
 /** Friendly messages for specific unique constraints (SQLSTATE 23505). */
@@ -160,6 +168,11 @@ export function authErrorMessage(error: AuthLikeError): string {
       return "We can't send more emails right now. Please try again in about an hour.";
     case "otp_expired":
       return "This link has expired. Please request a new one.";
+    case "same_password":
+      return "The new password must be different from your current one.";
+    case "reauthentication_needed":
+    case "session_expired":
+      return "For your security, please log out, log back in and try again.";
     default:
       return "Something went wrong. Please try again in a moment.";
   }

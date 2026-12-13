@@ -6,6 +6,7 @@ import { AuthCard } from "@/components/layout/auth-card";
 import { SignOutButton } from "@/components/layout/sign-out-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RegisterOrganisationForm } from "@/features/onboarding/components/register-organisation-form";
+import { isJoinPath } from "@/features/settings/tokens";
 import { safeRedirectPath } from "@/lib/auth/redirect";
 import { getCurrentOrganisation } from "@/lib/auth/session";
 import { HOME_PATHS } from "@/lib/auth/types";
@@ -40,6 +41,8 @@ async function OnboardingGate({
   }
   // Only same-site paths are passed on; the action validates again.
   const next = nextParam ? safeRedirectPath(nextParam, "") : "";
+  // Invited staff skip business set-up: the invite page lets them join.
+  if (isJoinPath(next)) redirect(next);
   return (
     <div className="grid gap-4">
       <RegisterOrganisationForm next={next || undefined} />
